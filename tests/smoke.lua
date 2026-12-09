@@ -100,7 +100,10 @@ C_Container = {
     GetContainerItemID = function(bag, slot) return bags[bag][slot] end,
 }
 C_Item = { GetItemIconByID = function(id) return id + 100000 end }
-local spellIDs = { ["Power Word: Fortitude"] = 1244, ["Inner Fire"] = 588, ["Shadowguard"] = 18137, ["Divine Spirit"] = 14752 }
+local spellIDs = {
+    ["Power Word: Fortitude"] = 1244, ["Inner Fire"] = 588, ["Shadowguard"] = 18137,
+    ["Divine Spirit"] = 14752, ["Shadow Protection"] = 976,
+}
 Enum = { SpellBookSpellBank = { Player = 0 } }
 local cooldownInfo = { startTime = 0, duration = 0, isEnabled = true }
 local now = 2000
@@ -178,12 +181,13 @@ assert(BuffedDB.position.x == 80 and BuffedDB.position.y == -90)
 SlashCmdList.BUFFED("reset")
 assert(BuffedAnchor.point[4] == 0 and BuffedAnchor.point[5] == -160)
 -- Use semantic aliases so test assertions do not depend on the button order.
-local fortitude, spirit, fire, guard, food, intellect
+local fortitude, spirit, fire, guard, shadowProtection, food, intellect
 for _, frame in ipairs(frames) do
     if frame.spell == "Power Word: Fortitude" then fortitude = frame
     elseif frame.spell == "Divine Spirit" then spirit = frame
     elseif frame.spell == "Inner Fire" then fire = frame
-    elseif frame.spell == "Shadowguard" then guard = frame end
+    elseif frame.spell == "Shadowguard" then guard = frame
+    elseif frame.spell == "Shadow Protection" then shadowProtection = frame end
 end
 -- Item buttons have no selected item until an eligible consumable is carried.
 bags[0] = { 2681, 2290 }
@@ -192,12 +196,25 @@ for _, frame in ipairs(frames) do
     if frame.item == "item:2681" then food = frame
     elseif frame.item == "item:2290" then intellect = frame end
 end
-assert(fortitude and spirit and fire and guard and food and intellect)
+assert(fortitude and spirit and fire and guard and shadowProtection and food and intellect)
 bags[0] = {}
 event("BAG_UPDATE_DELAYED")
 assert(fortitude.shown and fire.shown, "missing buffs should appear")
 assert(fortitude.unit == "player" and not guard.shown, "unlearned Shadowguard should hide")
 assert(not spirit.shown, "unlearned Divine Spirit should hide")
+assert(not shadowProtection.shown, "unlearned Shadow Protection should hide")
+learned["Shadow Protection"] = true
+event("SPELLS_CHANGED")
+assert(shadowProtection.shown and shadowProtection.unit == "player" and shadowProtection.type == "spell",
+    "learning Shadow Protection should enable a self-cast reminder")
+for _, name in ipairs({ "Shadow Protection", "Prayer of Shadow Protection" }) do
+    active = { name }
+    event("UNIT_AURA", "player")
+    assert(not shadowProtection.shown, "Shadow Protection name fallback must count")
+end
+active = { { name = "Shadow Protection", spellId = 1 } }
+event("UNIT_AURA", "player")
+assert(shadowProtection.shown, "an unknown Shadow Protection ID must not match by name")
 learned["Divine Spirit"] = true
 event("SPELLS_CHANGED")
 assert(spirit.shown and spirit.unit == "player" and spirit.type == "spell",
@@ -229,6 +246,7 @@ for _, group in ipairs({
     { button = spirit, ids = { 14752, 14818, 14819, 27841, 27681 } },
     { button = fire, ids = { 588, 7128, 602, 1006, 10951, 10952 } },
     { button = guard, ids = { 18137, 19308, 19309, 19310, 19311, 19312 } },
+    { button = shadowProtection, ids = { 976, 10957, 10958, 27683 } },
 }) do
     for _, id in ipairs(group.ids) do
         active = { { name = "Not an English spell name", spellId = id } }
@@ -239,6 +257,7 @@ end
 active = { { name = "Power Word: Fortitude", spellId = 1 }, { name = "Inner Fire", spellId = 2 } }
 event("UNIT_AURA", "player")
 assert(fortitude.shown and fire.shown, "unknown IDs must not match by English name")
+learned["Shadow Protection"] = nil
 learned["Shadowguard"] = nil
 active = { "Prayer of Fortitude", "Inner Fire" }
 event("UNIT_AURA", "player")
@@ -1012,7 +1031,7 @@ for _, classToken in ipairs({ "PRIEST", "DRUID", "WARRIOR", "MAGE", "ROGUE",
         end
     end
     assert(#itemButtons == 3 and sharedCamp and sharedCamp.shown)
-    assert(#spellButtons == (classToken == "PRIEST" and 5 or classToken == "DRUID" and 4 or 1))
+    assert(#spellButtons == (classToken == "PRIEST" and 6 or classToken == "DRUID" and 4 or 1))
     bags[0] = { 2681, 955, 211527 }
     event("BAG_UPDATE_DELAYED")
     local selected = {}

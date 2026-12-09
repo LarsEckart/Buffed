@@ -35,8 +35,8 @@ only when learned and missing; click to cast on yourself.
   carried items. This icon cannot refresh the buff; visit a camp. Individual
   camp benefits are not checked.
 
-- **Power Word: Fortitude, Divine Spirit, Inner Fire, and Shadowguard** (priests) — only learned spells
-  appear; equivalent prayer buffs also count.
+- **Power Word: Fortitude, Divine Spirit, Inner Fire, Shadowguard, and Shadow Protection**
+  (priests) — only learned spells appear; equivalent prayer buffs also count.
 - **XP food** — appears when you carry supported food or XP-granting tea and lack its XP buff.
   Click to eat/drink and stay seated for at least 10 seconds for **+5% XP from kills**.
   Not all food or Well Fed buffs qualify. Supported foods include Roasted Boar

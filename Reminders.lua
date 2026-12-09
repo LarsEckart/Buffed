@@ -29,6 +29,8 @@ addon.reminders = {
         auraIDs = { 14752, 14818, 14819, 27841, 27681 } },
     { key = "fire", class = "PRIEST", name = "Inner Fire", auraIDs = { 588, 7128, 602, 1006, 10951, 10952 } },
     { key = "shadowguard", class = "PRIEST", name = "Shadowguard", auraIDs = { 18137, 19308, 19309, 19310, 19311, 19312 } },
+    { key = "shadowprotection", class = "PRIEST", name = "Shadow Protection", alternate = "Prayer of Shadow Protection",
+        auraIDs = { 976, 10957, 10958, 27683 } },
     -- Each Well Fed ID's Forever buffspells explicitly includes +5% kill XP.
     -- Sources: https://nether.wowhead.com/forever/tooltip/spell/{ID}
     -- Full supported-food audit and mapping limitations: AGENTS.md.

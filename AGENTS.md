@@ -275,8 +275,8 @@ data sources, and test procedures belong here or beside the relevant code.
   `camp` are available to every class. Item reminders still require a carried,
   usable allowlisted item; Camp Benefits has no item prerequisite.
 - Only spell reminders are class-filtered: priests get `fortitude`, `spirit`,
-  `fire`, `shadowguard`; druids get `mark`, `thorns`. This supersedes older
-  priest/druid-only scope notes below. No new gameplay data or spell support added.
+  `fire`, `shadowguard`, `shadowprotection`; druids get `mark`, `thorns`, and
+  `grasp`. This supersedes older priest/druid-only scope notes below.
 - Mock coverage checks carried items, qualifying auras, and spell isolation
   across nine class tokens. In Forever, carry usable XP food, an Intellect
   scroll, and a bag on a druid and another class; check missing/present buffs
@@ -519,6 +519,21 @@ data sources, and test procedures belong here or beside the relevant code.
   reminder with another unit targeted, and confirm it buffs yourself and hides.
   Verify normal combat/mount/death suppression. Share an
   out-of-combat `/buffed status` if the applied aura is not recognized.
+
+### Shadow Protection reminder
+
+- Priest-only, using the existing learned-spell and out-of-combat self-cast
+  paths. Prayer of Shadow Protection satisfies the reminder; the button casts
+  only the single-target Shadow Protection.
+- Verified at `https://nether.wowhead.com/forever/tooltip/spell/{ID}`:
+  Shadow Protection (976, 10957, 10958) requires levels 30/42/56 and
+  grants 30/45/60 Shadow resistance for 10 minutes. Prayer of Shadow
+  Protection (27683) requires level 56 and grants 60 Shadow resistance for
+  20 minutes. No other ranks or stacking behavior inferred.
+- In-game: `/reload`, remove Shadow Protection, and click the reminder
+  with another unit targeted. Confirm it buffs yourself and hides.
+  Verify Prayer also hides the reminder. If not, share an out-of-combat
+  `/buffed status`.
 
 ### Verified aura IDs
 
