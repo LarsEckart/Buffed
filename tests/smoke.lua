@@ -479,6 +479,60 @@ mainHand, bags[0] = nil, {}
 event("PLAYER_EQUIPMENT_CHANGED")
 assert(not fishing.shown)
 
+-- Solid Weightstone only reminds for a carried stone and an unenchanted main-hand staff.
+do
+    local itemTypes = { [7710] = "Staves", [6256] = "Fishing Poles" }
+    function GetItemInfoInstant(id)
+        recordScan()
+        if itemTypes[id] then return id, "Weapon", itemTypes[id] end
+    end
+    level, mainHand, bags[0] = 25, 7710, { 7965 }
+    event("BAG_UPDATE_DELAYED")
+    local weightstone
+    for _, frame in ipairs(frames) do
+        if frame.icon and frame.icon.SetTextureArgs and frame.icon.SetTextureArgs[1] == 107965 then
+            weightstone = frame
+        end
+    end
+    assert(weightstone and weightstone.shown)
+    assert(not weightstone.type and not weightstone.item and not weightstone.spell)
+    for _, state in ipairs({ true, false }) do
+        enchanted = state
+        event("UNIT_INVENTORY_CHANGED", "player")
+        assert(weightstone.shown == not state)
+    end
+    enchants = {} -- Unknown enchant state must fail closed.
+    event("UNIT_INVENTORY_CHANGED", "player")
+    assert(not weightstone.shown)
+    enchants = nil
+    for _, id in ipairs({ 6256, 1 }) do
+        mainHand = id
+        event("PLAYER_EQUIPMENT_CHANGED")
+        assert(not weightstone.shown)
+    end
+    mainHand = nil
+    event("PLAYER_EQUIPMENT_CHANGED")
+    assert(not weightstone.shown)
+    level, mainHand = 24, 7710
+    event("PLAYER_LEVEL_UP")
+    assert(not weightstone.shown)
+    level = 25
+    event("PLAYER_LEVEL_UP")
+    assert(weightstone.shown)
+    combat = true
+    event("PLAYER_REGEN_DISABLED")
+    local beforeScans, beforeMutations = scans, mutations
+    event("UNIT_INVENTORY_CHANGED", "player")
+    SlashCmdList.BUFFED("status")
+    assert(scans == beforeScans and mutations == beforeMutations)
+    combat = false
+    event("PLAYER_REGEN_ENABLED")
+    bags[0] = {}
+    event("BAG_UPDATE_DELAYED")
+    assert(not weightstone.shown)
+    level, mainHand, GetItemInfoInstant = 22, nil, nil
+end
+
 -- Sleeping bag ownership and the Well-Rested renewal window use the normal item path.
 local bagTimer
 C_Timer = { NewTimer = function(delay, callback)
@@ -777,6 +831,52 @@ for _, rank in ipairs({ { id = 955, level = 5 }, { id = 2290, level = 20 },
     event("PLAYER_LEVEL_UP")
     assert(intellect.shown and intellect.item == "item:" .. rank.id)
 end
+local function checkScrollRanks(auraName, ranks)
+    local previousLevel = level
+    level = ranks[1].level
+    bags[0] = { ranks[1].id }
+    event("BAG_UPDATE_DELAYED")
+    local scroll
+    for _, frame in ipairs(frames) do
+        if frame.item == "item:" .. ranks[1].id then scroll = frame end
+    end
+    assert(scroll and scroll.shown and scroll.type == "item" and scroll.unit == "player", auraName)
+    local allRanks = {}
+    for _, rank in ipairs(ranks) do allRanks[#allRanks + 1] = rank.id end
+    bags[0] = allRanks
+    for i, rank in ipairs(ranks) do
+        if rank.level > 1 then
+            level = rank.level - 1
+            event("PLAYER_LEVEL_UP")
+            if i == 1 then
+                assert(not scroll.shown and scroll.item == nil, auraName)
+            else
+                assert(scroll.shown and scroll.item == "item:" .. ranks[i - 1].id, auraName)
+            end
+        end
+        level = rank.level
+        event("PLAYER_LEVEL_UP")
+        assert(scroll.shown and scroll.item == "item:" .. rank.id, auraName)
+    end
+    for _, rank in ipairs(ranks) do
+        active = { { name = "Not an English spell name", spellId = rank.aura } }
+        event("UNIT_AURA", "player")
+        assert(not scroll.shown, "verified scroll aura ID must hide the reminder: " .. rank.aura)
+    end
+    active = { auraName }
+    event("UNIT_AURA", "player")
+    assert(not scroll.shown, auraName .. " must match by name when the aura ID is unavailable")
+    active = { { name = auraName, spellId = 1 } }
+    event("UNIT_AURA", "player")
+    assert(scroll.shown, "unknown " .. auraName .. " IDs must not match by name")
+    active, bags[0], level = {}, {}, previousLevel
+    event("BAG_UPDATE_DELAYED")
+    assert(not scroll.shown and scroll.item == nil, auraName)
+end
+checkScrollRanks("Agility", { { id = 3012, level = 10, aura = 8115 }, { id = 1477, level = 25, aura = 8116 },
+    { id = 4425, level = 40, aura = 8117 }, { id = 10309, level = 55, aura = 12174 } })
+checkScrollRanks("Armor", { { id = 3013, level = 1, aura = 8091 }, { id = 1478, level = 15, aura = 8094 },
+    { id = 4421, level = 30, aura = 8095 }, { id = 10305, level = 45, aura = 12175 } })
 GetContainerNumSlots = C_Container.GetContainerNumSlots
 GetContainerItemID = C_Container.GetContainerItemID
 C_Container = nil
@@ -896,7 +996,7 @@ for _, frame in ipairs(frames) do
     end
     if frame.type then secureButtons = secureButtons + 1 end
 end
-assert(secureButtons == 7 and mark and thorns and grasp and druidFood and druidCamp,
+assert(secureButtons == 9 and mark and thorns and grasp and druidFood and druidCamp,
     "druid scope includes Nature's Grasp and all shared reminders")
 assert(frames[1].events.SPELL_UPDATE_COOLDOWN)
 assert(not grasp.shown)
@@ -1058,18 +1158,21 @@ for _, classToken in ipairs({ "PRIEST", "DRUID", "WARRIOR", "MAGE", "ROGUE",
             sharedCamp = frame
         end
     end
-    assert(#itemButtons == 3 and sharedCamp and sharedCamp.shown)
+    assert(#itemButtons == 5 and sharedCamp and sharedCamp.shown)
     assert(#spellButtons == (classToken == "PRIEST" and 6 or classToken == "DRUID" and 4 or 1))
-    bags[0] = { 2681, 955, 211527 }
+    bags[0] = { 2681, 955, 211527, 3012, 3013 }
     event("BAG_UPDATE_DELAYED")
     local selected = {}
     for _, button in ipairs(itemButtons) do
         assert(button.shown and button.unit == "player")
         selected[button.item] = true
     end
-    assert(selected["item:2681"] and selected["item:955"] and selected["item:211527"])
+    assert(selected["item:2681"] and selected["item:955"] and selected["item:211527"]
+        and selected["item:3012"] and selected["item:3013"])
     active = { { name = "Well Fed XP Boost", spellId = 1243969 },
         { name = "Intellect", spellId = 8096 },
+        { name = "Agility", spellId = 8115 },
+        { name = "Armor", spellId = 8091 },
         { name = "Well-Rested", spellId = 429959 },
         { name = "Camp Benefits", spellId = 1229741 } }
     event("UNIT_AURA", "player")

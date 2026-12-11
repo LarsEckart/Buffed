@@ -270,13 +270,13 @@ data sources, and test procedures belong here or beside the relevant code.
   immediately out of combat), and retained in status until reload. Request the
   `Runtime error (please share)` message if combat diagnostics fail to open.
 - Current scope excludes party/raid scanning, expiry warnings, general food
-  detection, items beyond XP food, Intellect scrolls, and Cozy Sleeping Bag, a minimap button,
+  detection, a minimap button,
   and an options panel. Other classes do nothing.
 
 ### Shared reminders and class scope
 
-- Item-based reminders (`food`, `intellect`, `sleepingbag`) and informational
-  `camp` are available to every class. Item reminders still require a carried,
+- Item-based reminders (`food`, `intellect`, `agility`, `protection`,
+  `sleepingbag`) and informational `camp` are available to every class. Item reminders still require a carried,
   usable allowlisted item; Camp Benefits has no item prerequisite.
 - Only spell reminders are class-filtered: priests get `fortitude`, `spirit`,
   `fire`, `shadowguard`, `shadowprotection`; druids get `mark`, `thorns`, and
@@ -285,6 +285,37 @@ data sources, and test procedures belong here or beside the relevant code.
   across nine class tokens. In Forever, carry usable XP food, an Intellect
   scroll, and a bag on a druid and another class; check missing/present buffs
   and normal combat/mount/death and dungeon suppression.
+
+### Scroll of Agility reminder
+
+- Shared clickable self-use reminder. Picks the highest usable carried rank
+  and hides while any verified Agility scroll aura is active. No interaction
+  with other Agility-granting effects is assumed.
+- Verified Forever item tooltips at
+  https://nether.wowhead.com/forever/tooltip/item/{ID}: I–IV are
+  3012/1477/4425/10309, requiring character levels 10/25/40/55.
+  Verified linked spells at https://nether.wowhead.com/forever/tooltip/spell/{ID}:
+  8115/8116/8117/12174, granting 5/9/13/17 Agility for 30 minutes.
+  The item endpoint for 27498 (a candidate rank V) returned 404; only I–IV
+  are verified.
+- In-game: carry a usable scroll, click with another unit targeted, and
+  confirm it buffs yourself and the icon hides. Share out-of-combat
+  `/buffed status` if detection fails.
+
+### Scroll of Protection reminder
+
+- Shared clickable self-use reminder. Picks the highest usable carried rank
+  and hides while a verified Armor scroll aura is active. No interaction with
+  other armor buffs is assumed.
+- Verified Forever item tooltips at
+  https://nether.wowhead.com/forever/tooltip/item/{ID}: I–IV are
+  3013/1478/4421/10305, with no listed character-level requirement for I and
+  required levels 15/30/45 for II–IV. Candidate item 27500 returned 404.
+- Verified linked spells at https://nether.wowhead.com/forever/tooltip/spell/{ID}:
+  8091/8094/8095/12175, granting 60/120/180/240 Armor for 30 minutes.
+  In-game: at a usable level, carry a scroll, click with another unit targeted,
+  and confirm it buffs yourself and the icon hides. Share out-of-combat
+  `/buffed status` if detection fails.
 
 ### Camp Benefits reminder
 
@@ -341,6 +372,22 @@ data sources, and test procedures belong here or beside the relevant code.
 - Mocks cover six lure IDs, optional ownership and pole-icon fallback, exact
   pole, enchant applied/removed with and without carried lures,
   no click action, and combat inventory/status scan and mutation guards.
+
+### Solid Weightstone reminder
+
+- Shared informational reminder for a carried item 7965 at level 25+ and
+  an equipped main-hand staff with explicitly no temporary enchant. Existing
+  enchants are left alone; no automatic application, off-hand check, or
+  support for other weapon subtypes.
+- Forever sources: https://nether.wowhead.com/forever/tooltip/item/7965 and
+  https://nether.wowhead.com/forever/tooltip/spell/9903: +6 blunt weapon damage
+  for 30 minutes. Use the item's character-level requirement (25).
+- User's out-of-combat item info probe for 7710 returned Weapon / Staves.
+  https://nether.wowhead.com/forever/tooltip/item/7710 confirms Loksey's
+  Training Stick is a staff. This does not verify other blunt weapon types.
+- Uses existing bag, equipment, and player inventory refresh events. No
+  combat reads or polling. In-game: check that the icon hides after applying
+  the stone and returns at expiration; inventory event delivery is unverified.
 
 ### Rogue weapon poison reminder
 

@@ -47,8 +47,14 @@ addon.reminders = {
     -- https://nether.wowhead.com/forever/tooltip/item/9452
     { key = "hydrocane", name = "Hydrocane", gear = true, reminderOnly = true,
         icon = "Interface\\Icons\\INV_Staff_15" },
+    { key = "weightstone", name = "Solid Weightstone", item = true, reminderOnly = true,
+        icon = "Interface\\Icons\\INV_Stone_Weightstone_04" },
     { key = "fishing", name = "Fishing lure", supplies = true, reminderOnly = true,
         icon = "Interface\\Icons\\INV_Misc_Gem_Variety_02" },
     { key = "intellect", name = "Intellect", item = true, alternate = "Arcane Intellect", other = "Arcane Brilliance",
         auraIDs = { 8096, 8097, 8098, 12176, 1459, 1460, 1461, 10156, 10157, 23028 } },
+    { key = "agility", name = "Agility", item = true,
+        auraIDs = { 8115, 8116, 8117, 12174 }, icon = "Interface\\Icons\\INV_Scroll_02" },
+    { key = "protection", name = "Armor", item = true,
+        auraIDs = { 8091, 8094, 8095, 12175 }, icon = "Interface\\Icons\\INV_Scroll_07" },
 }

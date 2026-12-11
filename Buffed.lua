@@ -27,6 +27,7 @@ local hasAuraSnapshot = false
 local cachedCooldownReady = {}
 local cachedFishingNeeded
 local cachedHydrocaneNeeded
+local cachedWeightstoneNeeded
 local CreateStatusWindow
 local sleepingBagTimer
 local sleepingBagWarning = 15 * 60
@@ -249,12 +250,15 @@ local function Refresh()
             button:SetAttribute("macrotext", item and poisonSlot
                 and ("/use item:" .. item.id .. "\n/use " .. poisonSlot) or nil)
             button.displayName = item and poisonSlot and (item.name .. " (" .. (poisonSlot == 17 and "off hand" or "main hand") .. ")") or buff.name
-        elseif buff.item then
+        elseif buff.item and not buff.reminderOnly then
             button:SetAttribute("item", item and ("item:" .. item.id) or nil)
             button.displayName = item and item.name or buff.name
         end
         local needed
-        if buff.supplies then needed = cachedFishingNeeded
+        if buff.key == "weightstone" then
+            cachedWeightstoneNeeded = available and addon.WeightstoneNeeded()
+            needed = cachedWeightstoneNeeded
+        elseif buff.supplies then needed = cachedFishingNeeded
         elseif buff.gear then needed = cachedHydrocaneNeeded
         elseif buff.racial then needed = true -- cooldown-ready reminder, no aura mapping assumed
         else needed = not HasBuff(active, buff) end
@@ -346,6 +350,8 @@ local function Initialize()
                     or "Fishing Pole equipped without a temporary enchant; lure in bags. Check its Fishing skill requirement. Remember your staff! This icon is not clickable.", 1, 1, 1)
             elseif buff.gear then
                 GameTooltip:AddLine("Breath timer active. Equip Hydrocane for 50% longer underwater breath. This icon is not clickable.", 1, 1, 1)
+            elseif buff.key == "weightstone" then
+                GameTooltip:AddLine("Your staff has no temporary enchant. Apply the Solid Weightstone from your bags. This icon is not clickable.", 1, 1, 1)
             elseif buff.reminderOnly then
                 GameTooltip:AddLine("Camp Benefits missing. Visit a camp to refresh it. This icon is not clickable.", 1, 1, 1)
             elseif buff.poison then
@@ -355,7 +361,7 @@ local function Initialize()
             elseif buff.key == "sleepingbag" then
                 GameTooltip:AddLine("Well-Rested is missing or has less than 15 minutes left. Click to unroll, then rest inside for at least one minute.", 1, 1, 1)
             elseif buff.item then
-                GameTooltip:AddLine("Missing Intellect. Click to use this scroll on yourself.", 1, 1, 1)
+                GameTooltip:AddLine("Missing " .. buff.name .. ". Click to use this scroll on yourself.", 1, 1, 1)
             else
                 GameTooltip:AddLine("Missing self-buff. Click to cast on yourself.", 1, 1, 1)
             end
@@ -451,6 +457,9 @@ local function HandleCommand(message)
                 elseif buff.reminderOnly then available = true
                 else available = not not Known(buff.name) end
                 availability[buff.key] = available
+                if buff.key == "weightstone" then
+                    cachedWeightstoneNeeded = available and addon.WeightstoneNeeded()
+                end
             end
             local cooldownState
             if buff.cooldown then
@@ -469,6 +478,8 @@ local function HandleCommand(message)
                         or cachedFishingNeeded and ", pole equipped without temporary enchant" or ", not needed")
                     or buff.gear and (cachedHydrocaneNeeded == nil and ", breath/equipment state unknown"
                         or cachedHydrocaneNeeded and ", breath timer active, unequipped" or ", not needed")
+                    or buff.key == "weightstone" and (cachedWeightstoneNeeded == nil and ", staff/enchant state unknown"
+                        or cachedWeightstoneNeeded and ", staff equipped without temporary enchant" or ", not needed")
                     or not hasAuraSnapshot and ", aura unknown"
                     or (HasBuff(active, buff) and ", active" or ", missing"))
                 .. (cooldownState or ""))

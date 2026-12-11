@@ -139,4 +139,22 @@ addon.consumables = {
         { id = 2290, level = 20, name = "Scroll of Intellect II" },
         { id = 955, level = 5, name = "Scroll of Intellect" },
     },
+    -- https://nether.wowhead.com/forever/tooltip/item/{ID}
+    agility = {
+        { id = 10309, level = 55, name = "Scroll of Agility IV" },
+        { id = 4425, level = 40, name = "Scroll of Agility III" },
+        { id = 1477, level = 25, name = "Scroll of Agility II" },
+        { id = 3012, level = 10, name = "Scroll of Agility" },
+    },
+    -- https://nether.wowhead.com/forever/tooltip/item/7965
+    weightstone = {
+        { id = 7965, level = 25, name = "Solid Weightstone" },
+    },
+    -- https://nether.wowhead.com/forever/tooltip/item/{ID}
+    protection = {
+        { id = 10305, level = 45, name = "Scroll of Protection IV" },
+        { id = 4421, level = 30, name = "Scroll of Protection III" },
+        { id = 1478, level = 15, name = "Scroll of Protection II" },
+        { id = 3013, level = 1, name = "Scroll of Protection" }, -- No listed level requirement.
+    },
 }

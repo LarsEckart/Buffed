@@ -8,13 +8,14 @@ Download the ZIP from [Releases](https://github.com/LarsEckart/Buffed/releases)
 and extract its `Buffed` folder into `Interface/AddOns`. Enable it in the AddOns
 list, then log in or `/reload`. Missing buffs appear near the center of your screen.
 Click a spell or item icon to buff yourself, even with another unit targeted.
-Camp Benefits and Hydrocane are informational reminders only (not clickable).
+Camp Benefits, Hydrocane, Fishing lure, and Solid Weightstone are not clickable.
 
 ## Reminders
 
-**All classes** get XP food, Intellect scroll, Cozy Sleeping Bag, Hydrocane, and Camp Benefits
-reminders when their prerequisites are met. Item reminders require a supported,
-usable item in your bags; Camp Benefits needs no item.
+**All classes** get XP food, Intellect, Agility, and Protection scrolls,
+Cozy Sleeping Bag, Hydrocane, and Camp Benefits reminders when their
+prerequisites are met. Item reminders require a supported, usable item in your
+bags; Camp Benefits needs no item.
 
 **Skyborne** characters get **Skysight** when learned and off cooldown. Click for
 its 30-second speed boost; like other reminders, it stays hidden while mounted.
@@ -51,6 +52,10 @@ only when learned and missing; click to cast on yourself.
   Recognized XP-bearing Well Fed variants count even when they also grant stats.
 - **Scroll of Intellect** — uses your highest usable rank (I–IV); hidden when
   you already have Intellect or Arcane Brilliance.
+- **Scroll of Agility** — uses the highest usable rank (I–IV) in your bags.
+  Hidden while an Agility scroll buff is active.
+- **Scroll of Protection** — uses the highest usable rank (I–IV) in your bags.
+  Hidden while the scroll's Armor buff is active.
 - **Hydrocane** — appears at level 27+ when carried in your bags, not equipped,
   and your breath timer is active. Equip it manually for 50% longer underwater
   breath. Hides once equipped or the breath bar disappears, without needing to
@@ -62,6 +67,9 @@ only when learned and missing; click to cast on yourself.
   Supports Shiny Bauble, Nightcrawlers, Bright Baubles, Aquadynamic Fish
   Attractor/Lens, and Flesh Eating Worm. Not clickable; Fishing skill is not
   checked. A handy reminder to switch back to your staff!
+- **Solid Weightstone** — appears at level 25+ when you carry one and your
+  main-hand staff has no temporary enchant. Apply it manually. Other weapon
+  types are not checked.
 - **Cozy Sleeping Bag** — appears when you carry the bag and Well-Rested is
   missing or has less than 15 minutes left. Click to unroll, then rest inside
   for at least one minute.
