@@ -8,9 +8,10 @@ neighboring addons as part of ordinary Buffed work.
 
 ### ForeverRecipes: protected tooltip text
 
-- File: `../ForeverRecipes/ItemTooltip.lua`, function `HasEstimateLines`.
-- Error: comparing local `text` (a secret string) at the original line 107 when
-  hovering bag items or loot-roll items.
+- File in 2.4.0: `../ForeverRecipes/Pricing/ItemTooltip.lua`, function
+  `HasEstimateLines` (previously `../ForeverRecipes/ItemTooltip.lua`).
+- Error: comparing local `text` (a secret string) at line 110 in 2.4.0
+  (previously line 107), reported when hovering item tooltips.
 - Fix: replace the entire tooltip-text scan with the existing addon-owned marker:
 
   ```lua
@@ -26,9 +27,12 @@ neighboring addons as part of ordinary Buffed work.
 - Installed version 1.15.1 had the same affected file as the pre-patch backup;
   installing it overwrote the first fix. The error recurred and the fix was
   reapplied. CurseForge comments could not be checked due to a browser challenge.
-- Mock tests passed for no tooltip-text scanning, duplicate suppression,
-  clear/reset, and unavailable-then-available prices. Actual client behavior
-  after reapplying still needs confirmation: `/reload`, hover bag and loot-roll
+- In 2.4.0 the scan returned in the relocated file, including a new
+  disenchant-possibilities label check. The marker-only fix was reapplied;
+  the pre-patch copy is `ForeverRecipes-Pricing-ItemTooltip.before-secret-fix.kwvtRq.lua`
+  in the temp directory. Mock tests passed against the new path for no text
+  scanning, duplicate suppression, clear/reset, and unavailable-then-available
+  prices. Client confirmation still needed: `/reload`, hover bag and loot-roll
   items, and check for errors and duplicate estimate rows.
 
 ### WhereYouAt: protected group-leader location
@@ -495,6 +499,17 @@ data sources, and test procedures belong here or beside the relevant code.
 - Mock tests cover learned/unlearned availability, self-target attributes,
   all six aura IDs, name fallback, unknown-ID rejection, druid scope,
   combat scan suppression and mount/death hiding.
+- Fire Shield suppression uses verified Forever base damage for IDs 2947/8316/
+  8317/11770/11771 (5/7/9/11/13 per hit, three minutes; same tooltip endpoint).
+  The user confirmed their 9-damage Thorns was refused while aura 8317 showed
+  11 damage, then cast successfully after it expired. Ties also hide the icon
+  by request, not because equal-damage stacking was verified. The user's
+  out-of-combat C_Spell.GetSpellDescription lookup returned Thorns with 9 damage
+  and a ten-minute duration. Compare its English damage text to Fire Shield's
+  base damage only; actual buff scaling and rank resolution on other characters
+  are unverified. Unknown aura IDs or unavailable descriptions leave the reminder
+  unchanged. Next time Fire Shield is active, verify the icon hides and returns
+  at expiry via UNIT_AURA without movement.
 - In-game validation pending: `/reload`, remove Thorns, click its reminder
   with another unit targeted; confirm self-cast and disappearance. Check
   combat/mount/death suppression. If detection fails,

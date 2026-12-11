@@ -26,7 +26,9 @@ then click again. Selects the highest-level usable carried poison, not a build-s
 poison type. Any existing temporary enchant, including a stone, hides the reminder for that hand.
 
 **Druids** also get **Mark of the Wild** (Gift of the Wild counts), **Thorns**,
-and **Nature's Grasp**. Nature's Grasp appears only when learned, missing, and
+and **Nature's Grasp**. Thorns hides when an active Fire Shield's base damage
+matches or exceeds the damage in your Thorns tooltip. Fire Shield damage bonuses
+aren't counted. Nature's Grasp appears only when learned, missing, and
 off cooldown; click to cast on yourself.
 **Priests** also get the spell reminders listed below. Spell reminders appear
 only when learned and missing; click to cast on yourself.
@@ -42,7 +44,8 @@ only when learned and missing; click to cast on yourself.
   Not all food or Well Fed buffs qualify. Supported foods include Roasted Boar
   Meat, Brilliant Smallfish, Longjaw Mud Snapper, Crab Cake, Strider Stew,
   Smoked Sagefish, Roast Raptor, Twice-Spiced Raptor Slice, Slitherskin Mackerel,
-  Mithril Head Trout, Sagefish Delight, Briny Seafood Stew, and Baked Salmon.
+  Bristle Whisker Catfish, Mithril Head Trout, Sagefish Delight, Briny Seafood
+  Stew, and Baked Salmon.
   Selects the carried food/drink with the highest level
   requirement you meet; equal-level ties use a fixed order, not stat bonuses.
   Recognized XP-bearing Well Fed variants count even when they also grant stats.

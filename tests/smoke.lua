@@ -699,7 +699,7 @@ for _, entry in ipairs({ { 6290, 1 }, { 787, 1 }, { 4592, 5 },
     { 5095, 5 }, { 21072, 10 }, { 21217, 30 }, { 274971, 25 },
     { 13931, 35 }, { 13935, 45 }, { 249869, 35 }, { 249865, 1 },
     { 249866, 5 }, { 249867, 15 }, { 249868, 25 }, { 13933, 45 },
-    { 249870, 45 } }) do
+    { 249870, 45 }, { 4593, 15 } }) do
     local id, requiredLevel = entry[1], entry[2]
     bags[0] = { id }
     if requiredLevel > 1 then
@@ -957,6 +957,34 @@ assert(not thorns.shown, "Thorns name fallback must count")
 active = { { name = "Thorns", spellId = 999999 } }
 event("UNIT_AURA", "player")
 assert(thorns.shown, "unknown Thorns IDs must not match by name")
+do
+    spellIDs.Thorns = 1075
+    local description = "Thorns sprout from the friendly target causing 9 Nature damage to attackers when hit. Lasts 10 min."
+    C_Spell.GetSpellDescription = function(id)
+        assert(id == 1075 and not combat, "read the resolved Thorns description only outside combat")
+        return description
+    end
+    for _, shield in ipairs({
+        { 2947, true }, { 8316, true }, { 8317, false }, { 11770, false }, { 11771, false },
+        { 999999, true },
+    }) do
+        active = { { name = "Fire Shield", spellId = shield[1] } }
+        event("UNIT_AURA", "player")
+        assert(thorns.shown == shield[2], "Fire Shield comparison for aura " .. shield[1])
+    end
+    active = { { name = "Fire Shield", spellId = 8317 } }
+    description = "Unavailable damage"
+    event("UNIT_AURA", "player")
+    assert(thorns.shown, "unknown Thorns damage must not suppress the reminder")
+    description = "Causes 9 Nature damage to attackers when hit."
+    event("UNIT_AURA", "player")
+    assert(not thorns.shown, "equal Fire Shield base damage hides the reminder")
+    active = {}
+    event("UNIT_AURA", "player")
+    assert(thorns.shown, "Fire Shield expiry restores the reminder")
+    C_Spell.GetSpellDescription = nil
+    spellIDs.Thorns = 467
+end
 active = {}
 assert(not mark.shown and not druidFood.shown, "unlearned Mark and absent food should hide")
 learned["Mark of the Wild"] = true

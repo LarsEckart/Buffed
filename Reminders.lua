@@ -12,7 +12,9 @@ addon.reminders = {
         icon = "Interface\\Icons\\inv_camelot_camping_campbenefits" },
     { key = "mark", class = "DRUID", name = "Mark of the Wild", alternate = "Gift of the Wild",
         auraIDs = { 1126, 5232, 6756, 5234, 8907, 9884, 9885, 21849, 21850 } },
-    { key = "thorns", class = "DRUID", name = "Thorns", auraIDs = { 467, 782, 1075, 8914, 9756, 9910 } },
+    -- Fire Shield base damage by aura ID, verified at the same Forever endpoint.
+    { key = "thorns", class = "DRUID", name = "Thorns", auraIDs = { 467, 782, 1075, 8914, 9756, 9910 },
+        fireShieldDamage = { [2947] = 5, [8316] = 7, [8317] = 9, [11770] = 11, [11771] = 13 } },
     -- Each rank verified at the Forever spell endpoint; cooldown fields tested in-client.
     { key = "grasp", class = "DRUID", name = "Nature's Grasp", cooldown = true,
         auraIDs = { 16689, 16810, 16811, 16812, 16813, 17329 } },

@@ -186,6 +186,25 @@ local function HasBuff(active, buff)
     return active[buff.name] or active[buff.alternate] or active[buff.other]
 end
 
+local function FireShieldCoversThorns(active, buff)
+    -- Only called during out-of-combat refresh. Use the verified Fire Shield
+    -- base damage; the active aura's modified damage is not available here.
+    local shieldDamage
+    for id, damage in pairs(buff.fireShieldDamage) do
+        if active[id] and (not shieldDamage or damage > shieldDamage) then
+            shieldDamage = damage
+        end
+    end
+    if not shieldDamage or not (C_Spell and C_Spell.GetSpellInfo and C_Spell.GetSpellDescription) then
+        return false
+    end
+    local info = C_Spell.GetSpellInfo(buff.name)
+    local description = info and info.spellID and C_Spell.GetSpellDescription(info.spellID)
+    if (issecretvalue and issecretvalue(description)) or type(description) ~= "string" then return false end
+    local thornsDamage = tonumber(description:match("(%d+) Nature damage"))
+    return thornsDamage ~= nil and shieldDamage >= thornsDamage
+end
+
 local function RestorePosition()
     anchor:ClearAllPoints()
     local position = BuffedDB.position
@@ -239,6 +258,9 @@ local function Refresh()
         elseif buff.gear then needed = cachedHydrocaneNeeded
         elseif buff.racial then needed = true -- cooldown-ready reminder, no aura mapping assumed
         else needed = not HasBuff(active, buff) end
+        if needed and available and buff.fireShieldDamage and FireShieldCoversThorns(active, buff) then
+            needed = false
+        end
         local ready = not buff.cooldown or CooldownReady(buff, available)
         local dungeonSuppressed = inDungeon and (buff.key == "camp" or buff.key == "sleepingbag")
         if buff.key == "sleepingbag" and available and not dungeonSuppressed and wellRestedExpiration then
