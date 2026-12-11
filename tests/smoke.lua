@@ -753,7 +753,7 @@ for _, entry in ipairs({ { 6290, 1 }, { 787, 1 }, { 4592, 5 },
     { 5095, 5 }, { 21072, 10 }, { 21217, 30 }, { 274971, 25 },
     { 13931, 35 }, { 13935, 45 }, { 249869, 35 }, { 249865, 1 },
     { 249866, 5 }, { 249867, 15 }, { 249868, 25 }, { 13933, 45 },
-    { 249870, 45 }, { 4593, 15 } }) do
+    { 249870, 45 }, { 4593, 15 }, { 5527, 15 } }) do
     local id, requiredLevel = entry[1], entry[2]
     bags[0] = { id }
     if requiredLevel > 1 then
@@ -771,7 +771,7 @@ for _, id in ipairs({ 2682, 5477, 2683, 21072, 12210, 3665, 250077 }) do
     event("BAG_UPDATE_DELAYED")
     assert(food.shown and food.item == "item:" .. id)
 end
-for _, id in ipairs({ 2679, 5525, 5527, 17197, 17198, 6657, 12217, 13933 }) do
+for _, id in ipairs({ 2679, 5525, 17197, 17198, 6657, 12217, 13933 }) do
     bags[0] = { id }
     event("BAG_UPDATE_DELAYED")
     assert(not food.shown, "non-XP or unusable food must not be selected")

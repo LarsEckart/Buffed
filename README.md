@@ -44,7 +44,8 @@ only when learned and missing; click to cast on yourself.
   Click to eat/drink and stay seated for at least 10 seconds for **+5% XP from kills**.
   Not all food or Well Fed buffs qualify. Supported foods include Roasted Boar
   Meat, Brilliant Smallfish, Longjaw Mud Snapper, Crab Cake, Strider Stew,
-  Smoked Sagefish, Roast Raptor, Twice-Spiced Raptor Slice, Slitherskin Mackerel,
+  Smoked Sagefish, Roast Raptor, Goblin Deviled Clams, Twice-Spiced Raptor Slice,
+  Slitherskin Mackerel,
   Bristle Whisker Catfish, Mithril Head Trout, Sagefish Delight, Briny Seafood
   Stew, and Baked Salmon.
   Selects the carried food/drink with the highest level

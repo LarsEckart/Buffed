@@ -96,6 +96,8 @@ addon.consumables = {
         -- https://nether.wowhead.com/forever/tooltip/item/4593
         -- Use spell 1249508 confirms +5% kill XP; no resulting aura ID exposed.
         { id = 4593, level = 15, name = "Bristle Whisker Catfish" },
+        -- https://nether.wowhead.com/forever/tooltip/item/5527
+        { id = 5527, level = 15, name = "Goblin Deviled Clams" },
         { id = 3728, level = 25, name = "Tasty Lion Steak" },
         { id = 4457, level = 25, name = "Barbecued Buzzard Wing" },
         { id = 12215, level = 25, name = "Heavy Kodo Stew" },

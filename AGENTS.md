@@ -634,6 +634,14 @@ spell detection are deliberately unchanged pending separate API verification.
 
 ## Supported XP food audit
 
+Added Goblin Deviled Clams (5527), previously excluded from the allowlist.
+Forever's item tooltip confirms level 15 and the linked Nutritious Food spell
+confirms 5 Stamina and +5% kill XP for 15 minutes after at least 10 seconds
+eating. No resulting aura ID is exposed; no detection mapping was changed.
+Sources: https://nether.wowhead.com/forever/tooltip/item/5527 and
+https://nether.wowhead.com/forever/tooltip/spell/1248386. Mocks test the
+level boundary and item selection.
+
 Verified 249865/249866/249867/249868/13933/249870 at
 `https://nether.wowhead.com/forever/tooltip/item/{ID}`. All explicitly grant
 +5% kill XP after at least 10 seconds consuming, with a 15-minute Well Fed bonus.
