@@ -49,6 +49,7 @@ addon.consumables = {
     sleepingbag = {
         { id = 211527, level = 1, name = "Cozy Sleeping Bag" },
     },
+    -- Verified +5% kill XP item tooltips: https://nether.wowhead.com/forever/tooltip/item/{ID}
     food = {
         { id = 2681, level = 1, name = "Roasted Boar Meat" },
         { id = 2680, level = 1, name = "Spiced Wolf Meat" },
@@ -64,6 +65,11 @@ addon.consumables = {
         { id = 6890, level = 1, name = "Smoked Bear Meat" },
         -- https://nether.wowhead.com/forever/tooltip/item/249865
         { id = 249865, level = 1, name = "Peace Tea" },
+        { id = 2888, level = 1, name = "Beer Basted Boar Ribs" },
+        { id = 5525, level = 1, name = "Boiled Clams" },
+        { id = 12224, level = 1, name = "Crispy Bat Wing" },
+        { id = 249871, level = 1, name = "Venomous Smoothie" },
+        { id = 250079, level = 1, name = "Tasty Raptor Bites" },
         { id = 733, level = 5, name = "Westfall Stew" },
         { id = 2683, level = 5, name = "Crab Cake" },
         { id = 2684, level = 5, name = "Coyote Steak" },
@@ -80,6 +86,12 @@ addon.consumables = {
         { id = 250077, level = 5, name = "Twice-Spiced Raptor Slice" },
         -- https://nether.wowhead.com/forever/tooltip/item/249866
         { id = 249866, level = 5, name = "Royal Tea" },
+        { id = 724, level = 5, name = "Goretusk Liver Pie" },
+        { id = 1082, level = 5, name = "Redridge Goulash" },
+        { id = 5479, level = 5, name = "Crispy Lizard Tail" },
+        { id = 5526, level = 5, name = "Clam Chowder" },
+        { id = 249872, level = 5, name = "Slimy Smoothie" },
+        { id = 250080, level = 5, name = "Breakfast Omelette" },
         { id = 21072, level = 10, name = "Smoked Sagefish" },
         { id = 1017, level = 15, name = "Seasoned Wolf Kabob" },
         { id = 2685, level = 15, name = "Succulent Pork Ribs" },
@@ -98,6 +110,8 @@ addon.consumables = {
         { id = 4593, level = 15, name = "Bristle Whisker Catfish" },
         -- https://nether.wowhead.com/forever/tooltip/item/5527
         { id = 5527, level = 15, name = "Goblin Deviled Clams" },
+        { id = 5480, level = 15, name = "Lean Venison" },
+        { id = 249873, level = 15, name = "Mrrggl Smrrthle" },
         { id = 3728, level = 25, name = "Tasty Lion Steak" },
         { id = 4457, level = 25, name = "Barbecued Buzzard Wing" },
         { id = 12215, level = 25, name = "Heavy Kodo Stew" },
@@ -108,6 +122,16 @@ addon.consumables = {
         { id = 274971, level = 25, name = "Briny Seafood Stew" },
         -- https://nether.wowhead.com/forever/tooltip/item/249868
         { id = 249868, level = 25, name = "Triage Tea" },
+        { id = 4594, level = 25, name = "Rockscale Cod" },
+        { id = 6038, level = 25, name = "Giant Clam Scorcho" },
+        { id = 10841, level = 25, name = "Goldthorn Tea" },
+        { id = 13851, level = 25, name = "Hot Wolf Ribs" },
+        { id = 20074, level = 25, name = "Heavy Crocolisk Stew" },
+        { id = 249874, level = 25, name = "Calcified Smoothie" },
+        { id = 250073, level = 25, name = "Raging Raptor Ribs" },
+        { id = 250074, level = 25, name = "Bear Brisket" },
+        { id = 250078, level = 25, name = "Giant Scrambled Eggs" },
+        { id = 274976, level = 25, name = "Plain Ol' Paletusk" },
         -- https://nether.wowhead.com/forever/tooltip/item/21217
         { id = 21217, level = 30, name = "Sagefish Delight" },
         { id = 6887, level = 35, name = "Spotted Yellowtail" },
@@ -123,12 +147,29 @@ addon.consumables = {
         -- XP-bearing drink; same XP reminder and secure item-use path.
         -- https://nether.wowhead.com/forever/tooltip/item/249869
         { id = 249869, level = 35, name = "Sunny Tea" },
+        { id = 16766, level = 35, name = "Undermine Clam Chowder" },
+        { id = 17222, level = 35, name = "Spider Sausage" },
+        { id = 18254, level = 35, name = "Runn Tum Tuber Surprise" },
+        { id = 249875, level = 35, name = "Spicy Smoothie" },
+        { id = 250065, level = 35, name = "Savory Stag Sliders" },
+        { id = 250076, level = 35, name = "Raptor Rouladen" },
         { id = 13933, level = 45, name = "Lobster Stew" },
         { id = 13934, level = 45, name = "Mightfish Steak" },
         -- https://nether.wowhead.com/forever/tooltip/item/13935
         { id = 13935, level = 45, name = "Baked Salmon" },
         -- https://nether.wowhead.com/forever/tooltip/item/249870
         { id = 249870, level = 45, name = "Sage's Tea" },
+        { id = 20452, level = 45, name = "Smoked Desert Dumplings" },
+        { id = 249876, level = 45, name = "Wicked Smoothie" },
+        { id = 250066, level = 45, name = "Soaring Pamplona" },
+        { id = 250067, level = 45, name = "Bat Hachee" },
+        { id = 250068, level = 45, name = "Savory Turtle Stew" },
+        { id = 250069, level = 45, name = "Flank au Poivre" },
+        { id = 250070, level = 45, name = "Bear Bruscitti" },
+        { id = 250071, level = 45, name = "Steaming Stag Steak" },
+        { id = 250072, level = 45, name = "Swiftstrike Steak" },
+        { id = 250075, level = 45, name = "Prehistoric Pulled Raptor" },
+        { id = 250081, level = 45, name = "Clam Linguine" },
     },
     -- Required character levels (not item levels), verified on Wowhead Forever:
     -- https://www.wowhead.com/forever/item=955

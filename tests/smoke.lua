@@ -708,7 +708,7 @@ active = { { name = "Well Fed", spellId = 1248422 } }
 event("UNIT_AURA", "player")
 assert(not food.shown, "client-observed Well Fed includes the verified XP effect")
 for _, id in ipairs({ 1248406, 1248420, 1248421, 1248422, 1248688,
-    1249519, 1249520, 1249521, 1249523 }) do
+    1249519, 1249520, 1249521, 1249523, 1249907, 1249926, 1249927 }) do
     active = { { name = "Well Fed", spellId = id } }
     event("UNIT_AURA", "player")
     assert(not food.shown, "verified XP-bearing Well Fed must hide food: " .. id)
@@ -753,7 +753,18 @@ for _, entry in ipairs({ { 6290, 1 }, { 787, 1 }, { 4592, 5 },
     { 5095, 5 }, { 21072, 10 }, { 21217, 30 }, { 274971, 25 },
     { 13931, 35 }, { 13935, 45 }, { 249869, 35 }, { 249865, 1 },
     { 249866, 5 }, { 249867, 15 }, { 249868, 25 }, { 13933, 45 },
-    { 249870, 45 }, { 4593, 15 }, { 5527, 15 } }) do
+    { 249870, 45 }, { 4593, 15 }, { 5527, 15 },
+    { 2888, 1 }, { 5525, 1 }, { 12224, 1 }, { 249871, 1 }, { 250079, 1 },
+    { 724, 5 }, { 1082, 5 }, { 5479, 5 }, { 5526, 5 }, { 249872, 5 },
+    { 250080, 5 },
+    { 5480, 15 }, { 249873, 15 },
+    { 4594, 25 }, { 6038, 25 }, { 10841, 25 }, { 13851, 25 }, { 20074, 25 },
+    { 249874, 25 }, { 250073, 25 }, { 250074, 25 }, { 250078, 25 }, { 274976, 25 },
+    { 16766, 35 }, { 17222, 35 }, { 18254, 35 }, { 249875, 35 }, { 250065, 35 },
+    { 250076, 35 },
+    { 20452, 45 }, { 249876, 45 }, { 250066, 45 }, { 250067, 45 }, { 250068, 45 },
+    { 250069, 45 }, { 250070, 45 }, { 250071, 45 }, { 250072, 45 }, { 250075, 45 },
+    { 250081, 45 } }) do
     local id, requiredLevel = entry[1], entry[2]
     bags[0] = { id }
     if requiredLevel > 1 then
@@ -771,7 +782,7 @@ for _, id in ipairs({ 2682, 5477, 2683, 21072, 12210, 3665, 250077 }) do
     event("BAG_UPDATE_DELAYED")
     assert(food.shown and food.item == "item:" .. id)
 end
-for _, id in ipairs({ 2679, 5525, 17197, 17198, 6657, 12217, 13933 }) do
+for _, id in ipairs({ 2679, 17197, 17198, 6657, 12217, 13933 }) do
     bags[0] = { id }
     event("BAG_UPDATE_DELAYED")
     assert(not food.shown, "non-XP or unusable food must not be selected")

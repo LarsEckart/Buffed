@@ -38,7 +38,7 @@ addon.reminders = {
     -- Full supported-food audit and mapping limitations: AGENTS.md.
     { key = "food", name = "Well Fed XP Boost",
         auraIDs = { 1243969, 1248406, 1248420, 1248421, 1248422, 1248688,
-            1249519, 1249520, 1249521, 1249523 },
+            1249519, 1249520, 1249521, 1249523, 1249907, 1249926, 1249927 },
         item = true, icon = "Interface\\Icons\\INV_Misc_Food_18" },
     -- Client-observed; verified: https://nether.wowhead.com/forever/tooltip/spell/429959
     { key = "sleepingbag", name = "Well-Rested", auraIDs = { 429959 },

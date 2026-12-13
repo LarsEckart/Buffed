@@ -40,14 +40,11 @@ only when learned and missing; click to cast on yourself.
 
 - **Power Word: Fortitude, Divine Spirit, Inner Fire, Shadowguard, and Shadow Protection**
   (priests) — only learned spells appear; equivalent prayer buffs also count.
-- **XP food** — appears when you carry supported food or XP-granting tea and lack its XP buff.
+- **XP food** — appears when you carry supported food or drink and lack its XP buff.
   Click to eat/drink and stay seated for at least 10 seconds for **+5% XP from kills**.
-  Not all food or Well Fed buffs qualify. Supported foods include Roasted Boar
-  Meat, Brilliant Smallfish, Longjaw Mud Snapper, Crab Cake, Strider Stew,
-  Smoked Sagefish, Roast Raptor, Goblin Deviled Clams, Twice-Spiced Raptor Slice,
-  Slitherskin Mackerel,
-  Bristle Whisker Catfish, Mithril Head Trout, Sagefish Delight, Briny Seafood
-  Stew, and Baked Salmon.
+  Supported items include Roasted Boar Meat, Brilliant Smallfish, Boiled Clams,
+  Rockscale Cod, Goldthorn Tea, and XP-granting smoothies.
+  Not all food, drinks, or Well Fed buffs qualify.
   Selects the carried food/drink with the highest level
   requirement you meet; equal-level ties use a fixed order, not stat bonuses.
   Recognized XP-bearing Well Fed variants count even when they also grant stats.

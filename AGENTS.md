@@ -231,8 +231,8 @@ data sources, and test procedures belong here or beside the relevant code.
   only when the aura API returns no spell ID. An unknown ID does not count just
   because its name matches. English names remain necessary for learned-spell
   detection, spell textures, and secure casting; this is not localization support.
-- XP detection recognizes spell ID `1243969` and the nine individually verified
-  Well Fed IDs in the audit below (or Well Fed XP Boost by name if no ID exists).
+- XP detection recognizes spell ID `1243969` and twelve individually verified
+  Well Fed IDs (or Well Fed XP Boost by name if no ID exists).
   Each one's Forever `buffspells` explicitly confirms +5% kill XP. Only
   `1248422` and `1249519` have been observed in the user's client so far.
   Do not generalize to unverified Well Fed IDs. Sources:
@@ -633,6 +633,27 @@ adding them. No stacking/replacement rules were changed. Casting and learned
 spell detection are deliberately unchanged pending separate API verification.
 
 ## Supported XP food audit
+
+Reverified the 63 existing entries and added 40 items, for 103 total. Every
+addition's Forever item tooltip at
+`https://nether.wowhead.com/forever/tooltip/item/{ID}` and its linked use spell
+explicitly confirm +5% kill XP for 15 minutes after at least 10 seconds eating
+or drinking. The verified character requirements are recorded in `Items.lua`;
+level 1 represents no listed requirement. Existing equal-level priorities
+are unchanged. This audit is not exhaustive: Wowhead's category listing
+returned HTTP 403, so cooking data and nearby IDs were used as leads only.
+
+Also verified three additional 15-minute XP-bearing Well Fed variants by
+checking that their Forever `buffspells[1243969]` explicitly grants +5% kill XP:
+- https://nether.wowhead.com/forever/tooltip/spell/1249907 (Herbalism)
+- https://nether.wowhead.com/forever/tooltip/spell/1249926 (Spirit)
+- https://nether.wowhead.com/forever/tooltip/spell/1249927 (Healing Power)
+
+No specific food-to-aura mapping is assumed. The mock tests exercise selection
+and level boundaries for all 40 items, and suppression for all three aura IDs.
+In-game, carry one of the new items and click the reminder while standing
+still out of combat. After 10 seconds eating or drinking, verify the icon
+hides. Share `/buffed status` and the item name if it does not.
 
 Added Goblin Deviled Clams (5527), previously excluded from the allowlist.
 Forever's item tooltip confirms level 15 and the linked Nutritious Food spell
