@@ -55,6 +55,8 @@ addon.reminders = {
         auraIDs = { 8096, 8097, 8098, 12176, 1459, 1460, 1461, 10156, 10157, 23028 } },
     { key = "agility", name = "Agility", item = true,
         auraIDs = { 8115, 8116, 8117, 12174 }, icon = "Interface\\Icons\\INV_Scroll_02" },
+    { key = "stamina", name = "Stamina", item = true,
+        auraIDs = { 8099, 8100, 8101, 12178 }, icon = "Interface\\Icons\\INV_Scroll_07" },
     { key = "protection", name = "Armor", item = true,
         auraIDs = { 8091, 8094, 8095, 12175 }, icon = "Interface\\Icons\\INV_Scroll_07" },
 }

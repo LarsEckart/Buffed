@@ -189,6 +189,13 @@ addon.consumables = {
         { id = 1477, level = 25, name = "Scroll of Agility II" },
         { id = 3012, level = 10, name = "Scroll of Agility" },
     },
+    -- https://nether.wowhead.com/forever/tooltip/item/{ID}
+    stamina = {
+        { id = 10307, level = 50, name = "Scroll of Stamina IV" },
+        { id = 4422, level = 35, name = "Scroll of Stamina III" },
+        { id = 1711, level = 20, name = "Scroll of Stamina II" },
+        { id = 1180, level = 5, name = "Scroll of Stamina" },
+    },
     -- https://nether.wowhead.com/forever/tooltip/item/7965
     weightstone = {
         { id = 7965, level = 25, name = "Solid Weightstone" },

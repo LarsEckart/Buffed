@@ -275,7 +275,7 @@ data sources, and test procedures belong here or beside the relevant code.
 
 ### Shared reminders and class scope
 
-- Item-based reminders (`food`, `intellect`, `agility`, `protection`,
+- Item-based reminders (`food`, `intellect`, `agility`, `stamina`, `protection`,
   `sleepingbag`) and informational `camp` are available to every class. Item reminders still require a carried,
   usable allowlisted item; Camp Benefits has no item prerequisite.
 - Only spell reminders are class-filtered: priests get `fortitude`, `spirit`,
@@ -301,6 +301,20 @@ data sources, and test procedures belong here or beside the relevant code.
 - In-game: carry a usable scroll, click with another unit targeted, and
   confirm it buffs yourself and the icon hides. Share out-of-combat
   `/buffed status` if detection fails.
+
+### Scroll of Stamina reminder
+
+- Shared clickable self-use reminder. Picks the highest usable carried rank
+  and hides while a verified Stamina scroll aura is active. No interaction
+  with Fortitude or other Stamina buffs is assumed.
+- Verified Forever item tooltips at https://nether.wowhead.com/forever/tooltip/item/{ID}:
+  I–IV are 1180/1711/4422/10307 and require character levels 5/20/35/50.
+  Candidate rank V (27502) returned 404.
+- Verified linked spells at https://nether.wowhead.com/forever/tooltip/spell/{ID}:
+  8099/8100/8101/12178 grant 4/8/12/16 Stamina for 30 minutes.
+- Mock tests cover level boundaries, rank selection, self-use attributes, and
+  aura detection. In-game, click with another unit targeted and verify that the
+  scroll buffs yourself and the icon hides. Share `/buffed status` if it doesn't.
 
 ### Scroll of Protection reminder
 

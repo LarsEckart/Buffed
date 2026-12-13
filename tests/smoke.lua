@@ -886,6 +886,8 @@ local function checkScrollRanks(auraName, ranks)
 end
 checkScrollRanks("Agility", { { id = 3012, level = 10, aura = 8115 }, { id = 1477, level = 25, aura = 8116 },
     { id = 4425, level = 40, aura = 8117 }, { id = 10309, level = 55, aura = 12174 } })
+checkScrollRanks("Stamina", { { id = 1180, level = 5, aura = 8099 }, { id = 1711, level = 20, aura = 8100 },
+    { id = 4422, level = 35, aura = 8101 }, { id = 10307, level = 50, aura = 12178 } })
 checkScrollRanks("Armor", { { id = 3013, level = 1, aura = 8091 }, { id = 1478, level = 15, aura = 8094 },
     { id = 4421, level = 30, aura = 8095 }, { id = 10305, level = 45, aura = 12175 } })
 GetContainerNumSlots = C_Container.GetContainerNumSlots
@@ -1007,7 +1009,7 @@ for _, frame in ipairs(frames) do
     end
     if frame.type then secureButtons = secureButtons + 1 end
 end
-assert(secureButtons == 9 and mark and thorns and grasp and druidFood and druidCamp,
+assert(secureButtons == 10 and mark and thorns and grasp and druidFood and druidCamp,
     "druid scope includes Nature's Grasp and all shared reminders")
 assert(frames[1].events.SPELL_UPDATE_COOLDOWN)
 assert(not grasp.shown)
@@ -1169,9 +1171,9 @@ for _, classToken in ipairs({ "PRIEST", "DRUID", "WARRIOR", "MAGE", "ROGUE",
             sharedCamp = frame
         end
     end
-    assert(#itemButtons == 5 and sharedCamp and sharedCamp.shown)
+    assert(#itemButtons == 6 and sharedCamp and sharedCamp.shown)
     assert(#spellButtons == (classToken == "PRIEST" and 6 or classToken == "DRUID" and 4 or 1))
-    bags[0] = { 2681, 955, 211527, 3012, 3013 }
+    bags[0] = { 2681, 955, 211527, 3012, 3013, 1180 }
     event("BAG_UPDATE_DELAYED")
     local selected = {}
     for _, button in ipairs(itemButtons) do
@@ -1179,10 +1181,11 @@ for _, classToken in ipairs({ "PRIEST", "DRUID", "WARRIOR", "MAGE", "ROGUE",
         selected[button.item] = true
     end
     assert(selected["item:2681"] and selected["item:955"] and selected["item:211527"]
-        and selected["item:3012"] and selected["item:3013"])
+        and selected["item:3012"] and selected["item:3013"] and selected["item:1180"])
     active = { { name = "Well Fed XP Boost", spellId = 1243969 },
         { name = "Intellect", spellId = 8096 },
         { name = "Agility", spellId = 8115 },
+        { name = "Stamina", spellId = 8099 },
         { name = "Armor", spellId = 8091 },
         { name = "Well-Rested", spellId = 429959 },
         { name = "Camp Benefits", spellId = 1229741 } }

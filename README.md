@@ -52,6 +52,8 @@ only when learned and missing; click to cast on yourself.
   you already have Intellect or Arcane Brilliance.
 - **Scroll of Agility** — uses the highest usable rank (I–IV) in your bags.
   Hidden while an Agility scroll buff is active.
+- **Scroll of Stamina** — uses the highest usable rank (I–IV) in your bags.
+  Hidden while a Stamina scroll buff is active.
 - **Scroll of Protection** — uses the highest usable rank (I–IV) in your bags.
   Hidden while the scroll's Armor buff is active.
 - **Hydrocane** — appears at level 27+ when carried in your bags, not equipped,
