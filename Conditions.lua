@@ -50,15 +50,50 @@ function addon.PoisonNeeded()
     return needed, table.concat(states, "; ")
 end
 
-function addon.HydrocaneNeeded()
+function addon.BreathTimerActive()
     -- User verified BREATH while underwater, UNKNOWN after the bar disappears.
     -- IsSubmerged/IsSwimming both stayed true at the surface in this client.
-    -- Only called out of combat; no timer values or aura data are inspected.
-    if not GetMirrorTimerInfo or not GetInventoryItemID then return false end
-    if GetInventoryItemID("player", 16) == 9452 then return false end
+    if not GetMirrorTimerInfo then return false end
     for index = 1, 3 do
         local timer = GetMirrorTimerInfo(index)
         if timer == "BREATH" then return true end
     end
     return false
+end
+
+function addon.HydrocaneNeeded(breathActive)
+    if breathActive == nil then breathActive = addon.BreathTimerActive() end
+    return breathActive and GetInventoryItemID ~= nil and GetInventoryItemID("player", 16) ~= 9452
+end
+
+function addon.GroupRoster()
+    if not (IsInRaid and GetNumGroupMembers and UnitFullName) then return end
+    local raid = IsInRaid()
+    local count = GetNumGroupMembers()
+    if issecretvalue and (issecretvalue(raid) or issecretvalue(count)) then return end
+    if type(count) ~= "number" then return end
+    if raid then return "raid", count end
+    return "party", math.max(0, count - 1)
+end
+
+function addon.GroupBuffRecipients(prefix, slots, minimumLevels)
+    local recipients = {}
+    local raid = prefix == "raid"
+    for i = 1, slots do
+        local unit = prefix .. i
+        local _, class = UnitClass(unit)
+        if not (issecretvalue and issecretvalue(class)) and minimumLevels[class] and not recipients[class] then
+            local isPlayer = raid and UnitIsUnit and UnitIsUnit(unit, "player")
+            local level = UnitLevel(unit)
+            if not (issecretvalue and (issecretvalue(isPlayer) or issecretvalue(level)))
+                and (not raid or isPlayer == false)
+                and type(level) == "number" and level >= minimumLevels[class] then
+                local name, realm = UnitFullName(unit)
+                if not (issecretvalue and (issecretvalue(name) or issecretvalue(realm))) and name and name ~= "" then
+                    recipients[class] = realm and realm ~= "" and (name .. "-" .. realm) or name
+                end
+            end
+        end
+    end
+    return recipients
 end

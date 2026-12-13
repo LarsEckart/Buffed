@@ -418,6 +418,44 @@ data sources, and test procedures belong here or beside the relevant code.
   click after application. Confirm the icon updates without movement and returns
   after expiration. Mocks check macro attributes, not client macro execution.
 
+### Water Breathing whisper reminder
+
+- Verified Forever spell 131 at https://nether.wowhead.com/forever/tooltip/spell/131:
+  Shaman level 22, 30-yard range, 10-minute Water Breathing buff, and one
+  Shiny Fish Scale reagent. Level is only an eligibility check; spell knowledge,
+  reagents, and range are not inferred.
+- Shares Hydrocane's verified BREATH timer check. No polling, combat data reads,
+  or chat actions in combat. Scans party/raid slots on roster and existing
+  refresh events; the user confirmed the party scan returns a Shaman's name,
+  class token and level. Raid/self exclusion and cross-realm addressing still
+  need client validation.
+- Left click opens an editable draft with ChatFrameUtil.OpenChat (or its legacy
+  alias), never sends it. The icon hides until a refresh sees no breath timer
+  after a draft opens, even if the draft is discarded. The gamepad UI is
+  excluded because opening chat from addon code can taint its focus path.
+- In-game: /reload, start a breath bar with an eligible Shaman, click and
+  verify the draft recipient and text, then press Escape or Enter. Confirm no
+  message before Enter, no repeat while the same bar is active, and that the
+  next breath episode can offer a draft again. Share /buffed status if stale.
+
+### Group class buff requests
+
+- Drafts “Please buff me with <spell name>” for Mark of the Wild (Druid),
+  Arcane Intellect (Mage), Power Word: Fortitude (Priest), and Blessing of Kings
+  (Paladin). Water Breathing uses the same text and retains its separate dive
+  limit. Each class request can open once until a refresh sees the player solo.
+- Reverified the existing rank/alternate lists on the Forever spell tooltip
+  endpoints. The three self-cast spells' first ranks all list level 1; requests
+  reuse the self-cast aura IDs and count Gift, Brilliance, and Prayer.
+  New Forever sources: https://nether.wowhead.com/forever/tooltip/spell/20217
+  and https://nether.wowhead.com/forever/tooltip/spell/25898. Kings (level 20)
+  and Greater Kings (level 60) both list +10% stats for one hour.
+- Matches by group class and minimum level, not other players' learned spells,
+  talents, range, or reagents. Never sends automatically, reads group data in
+  combat, or polls. In-game: group with each class, confirm the matching draft,
+  equivalent aura suppression, and the reset after leaving/rejoining. The draft
+  cap tracks drafts opened, not whether the player sent them.
+
 ### Hydrocane reminder
 
 - Informational-only `hydrocane` reminder for all classes; no equip action,
@@ -611,6 +649,30 @@ data sources, and test procedures belong here or beside the relevant code.
   Verify Prayer also hides the reminder. If not, share an out-of-combat
   `/buffed status`.
 
+### Mage Frost Armor reminder
+
+- `frostarmor` is mage-only and uses the existing learned-spell, self-cast,
+  out-of-combat reminder path. No other Mage armor spells are tracked.
+- Verified Forever tooltips at https://nether.wowhead.com/forever/tooltip/spell/{ID}:
+  168/7300/7301 require levels 1/10/20, grant 30/110/200 Armor and may
+  slow attackers. All list a 30-minute buff.
+- In-game: `/reload` on a level 1 Mage, remove Frost Armor, then click the
+  reminder and verify it hides. Share `/buffed status` if it stays visible.
+
+### Mage Arcane Intellect reminder
+
+- `arcaneintellect` is mage-only and uses the existing learned-spell and
+  out-of-combat self-cast path. Arcane Brilliance satisfies the reminder;
+  a scroll buff does not. Once the mage learns Arcane Intellect, the spell
+  reminder takes priority over the shared Intellect scroll reminder.
+- Reverified at https://nether.wowhead.com/forever/tooltip/spell/{ID}:
+  Arcane Intellect (1459/1460/1461/10156/10157) requires levels
+  1/14/28/42/56 and grants 2/7/15/22/31 Intellect for one hour.
+  Arcane Brilliance (23028) requires level 56 and grants 31 Intellect
+  for one hour. No other ranks or stacking behavior inferred.
+- In-game: `/reload`, cancel Arcane Intellect, target another unit, then click
+  the reminder. Verify it buffs yourself and hides. If not, share `/buffed status`.
+
 ### Verified aura IDs
 
 Each ID below was individually checked using Wowhead's Forever tooltip endpoint
@@ -620,6 +682,7 @@ https://nether.wowhead.com/forever/tooltip/spell/12176
 
 | Effect | Verified IDs |
 | --- | --- |
+| Frost Armor | 168, 7300, 7301 |
 | Power Word: Fortitude | 1243, 1244, 1245, 2791, 10937, 10938 |
 | Prayer of Fortitude | 21562, 21564 |
 | Divine Spirit / Prayer of Spirit | 14752, 14818, 14819, 27841, 27681 |

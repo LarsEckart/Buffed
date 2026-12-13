@@ -102,7 +102,8 @@ C_Container = {
 C_Item = { GetItemIconByID = function(id) return id + 100000 end }
 local spellIDs = {
     ["Power Word: Fortitude"] = 1244, ["Inner Fire"] = 588, ["Shadowguard"] = 18137,
-    ["Divine Spirit"] = 14752, ["Shadow Protection"] = 976,
+    ["Divine Spirit"] = 14752, ["Shadow Protection"] = 976, ["Frost Armor"] = 168,
+    ["Arcane Intellect"] = 1459,
 }
 Enum = { SpellBookSpellBank = { Player = 0 } }
 local cooldownInfo = { startTime = 0, duration = 0, isEnabled = true }
@@ -433,6 +434,153 @@ combat = false
 event("PLAYER_REGEN_ENABLED")
 assert(not hydrocane.shown)
 level, mainHand, bags[0] = 22, nil, {}
+
+-- Water Breathing opens one draft per observed breath episode, never on refresh.
+do
+    local playerClass, playerLevel = UnitClass, UnitLevel
+    local roster = {
+        party1 = { "Druid", "", "DRUID", 40 },
+        party2 = { "TooLow", "", "SHAMAN", 21 },
+        party3 = { "Helper", "OtherRealm", "SHAMAN", 36 },
+    }
+    local raid, count, draft, drafts = false, 1, nil, 0
+    function IsInRaid() recordScan(); return raid end
+    function GetNumGroupMembers() recordScan(); return count end
+    function UnitIsUnit(unit, other) recordScan(); return unit == "raid1" and other == "player" end
+    function UnitClass(unit)
+        if unit == "player" then return playerClass() end
+        recordScan()
+        return nil, roster[unit] and roster[unit][3]
+    end
+    function UnitLevel(unit)
+        if unit == "player" then return playerLevel() end
+        recordScan()
+        return roster[unit] and roster[unit][4]
+    end
+    function UnitFullName(unit)
+        recordScan()
+        local member = roster[unit]
+        if member then return member[1], member[2] end
+    end
+    ChatFrameUtil = { OpenChat = function(text)
+        assert(not combat)
+        draft, drafts = text, drafts + 1
+    end }
+    SendChatMessage = function() error("Buffed must not send chat") end
+    assert(frames[1].events.GROUP_ROSTER_UPDATE)
+    mirrorTimers[2] = "BREATH"
+    event("MIRROR_TIMER_START", "BREATH")
+    nextFrame()
+    count = 4
+    event("GROUP_ROSTER_UPDATE")
+    local button
+    for _, frame in ipairs(frames) do
+        if frame.icon and frame.icon.SetTextureArgs
+            and frame.icon.SetTextureArgs[1] == "Interface\\Icons\\spell_shadow_demonbreath" then
+            button = frame
+        end
+    end
+    assert(button and button.shown and button.OnClick and button.type == nil and drafts == 0)
+    count = 3
+    button.OnClick(button) -- The selected Shaman left before the roster event.
+    assert(not button.shown and drafts == 0)
+    count = 4
+    event("GROUP_ROSTER_UPDATE")
+    event("PLAYER_REGEN_DISABLED")
+    before, previousScans = mutations, scans
+    button.OnClick(button)
+    event("GROUP_ROSTER_UPDATE")
+    assert(drafts == 0 and mutations == before and scans == previousScans)
+    event("PLAYER_REGEN_ENABLED")
+    button.OnClick(button)
+    assert(draft == "/w Helper-OtherRealm Please buff me with Water Breathing")
+    assert(not button.shown and drafts == 1)
+    event("GROUP_ROSTER_UPDATE")
+    event("PLAYER_STOPPED_MOVING")
+    button.OnClick(button)
+    assert(not button.shown and drafts == 1, "no repeat draft within the same breath episode")
+    event("MIRROR_TIMER_STOP", "BREATH")
+    mirrorTimers = {}
+    nextFrame()
+    assert(not button.shown)
+    active = { { name = "Water Breathing", spellId = 131 } }
+    mirrorTimers[1] = "BREATH"
+    event("MIRROR_TIMER_START", "BREATH")
+    nextFrame()
+    assert(not button.shown)
+    active = {}
+    raid, count = true, 2
+    roster.raid1 = { "Player", "", "SHAMAN", 60 }
+    event("UNIT_AURA", "player")
+    assert(not button.shown, "the player must not be a whisper recipient")
+    roster.raid2 = { "RaidHelper", "", "SHAMAN", 22 }
+    InputUtil = { IsGamepadUIEnabled = function() return true end }
+    event("GROUP_ROSTER_UPDATE")
+    assert(not button.shown, "drafts must not open chat in gamepad UI")
+    InputUtil = nil
+    event("GROUP_ROSTER_UPDATE")
+    assert(button.shown)
+    button.OnClick(button)
+    assert(draft:find("/w RaidHelper ", 1, true) == 1 and drafts == 2)
+    mirrorTimers = {}
+    event("MIRROR_TIMER_STOP", "BREATH")
+    nextFrame()
+    -- Ordinary class buffs don't require a breath timer and use separate drafts.
+    raid, count = false, 5
+    roster.party2 = { "Mage", "", "MAGE", 55 }
+    roster.party3 = { "Priest", "", "PRIEST", 48 }
+    roster.party4 = { "Paladin", "", "PALADIN", 19 }
+    local function draftButton(icon)
+        for _, frame in ipairs(frames) do
+            if frame.OnClick and frame.icon and frame.icon.SetTextureArgs
+                and frame.icon.SetTextureArgs[1] == "Interface\\Icons\\" .. icon then return frame end
+        end
+    end
+    event("GROUP_ROSTER_UPDATE")
+    local mark = assert(draftButton("spell_nature_regeneration"))
+    local intellect = assert(draftButton("spell_holy_magicalsentry"))
+    local fortitude = assert(draftButton("spell_holy_wordfortitude"))
+    assert(mark.shown and intellect.shown and fortitude.shown and not button.shown)
+    assert(not draftButton("spell_magic_magearmor"), "level 19 cannot offer Kings")
+    roster.party4[4] = 20
+    event("GROUP_ROSTER_UPDATE")
+    local kings = assert(draftButton("spell_magic_magearmor"))
+    assert(kings.shown and drafts == 2, "refresh must not open a draft")
+
+    active = {
+        { name = "Gift of the Wild", spellId = 21849 },
+        { name = "Arcane Brilliance", spellId = 23028 },
+        { name = "Prayer of Fortitude", spellId = 21562 },
+        { name = "Greater Blessing of Kings", spellId = 25898 },
+    }
+    event("UNIT_AURA", "player")
+    assert(not mark.shown and not intellect.shown and not fortitude.shown and not kings.shown)
+    active = {}
+    event("UNIT_AURA", "player")
+    for _, request in ipairs({
+        { mark, "/w Druid Please buff me with Mark of the Wild" },
+        { intellect, "/w Mage Please buff me with Arcane Intellect" },
+        { fortitude, "/w Priest Please buff me with Power Word: Fortitude" },
+        { kings, "/w Paladin Please buff me with Blessing of Kings" },
+    }) do
+        assert(request[1].shown)
+        request[1].OnClick(request[1])
+        assert(draft == request[2] and not request[1].shown)
+    end
+    event("GROUP_ROSTER_UPDATE")
+    assert(drafts == 6 and not mark.shown and not intellect.shown and not fortitude.shown and not kings.shown)
+    count = 0
+    event("GROUP_ROSTER_UPDATE")
+    count = 5
+    event("GROUP_ROSTER_UPDATE")
+    assert(mark.shown and intellect.shown and fortitude.shown and kings.shown,
+        "being solo resets the class requests for the next group")
+    count = 0
+    event("GROUP_ROSTER_UPDATE")
+    UnitClass, UnitLevel = playerClass, playerLevel
+    IsInRaid, GetNumGroupMembers, UnitFullName, UnitIsUnit = nil, nil, nil, nil
+    ChatFrameUtil, SendChatMessage = nil, nil
+end
 
 -- Fishing is informational, ownership-only, and any pole enchant suppresses it.
 mainHand, bags[0] = 6256, { 6532 }
@@ -1156,6 +1304,7 @@ for _, classToken in ipairs({ "PRIEST", "DRUID", "WARRIOR", "MAGE", "ROGUE",
     loadAddon()
     event("PLAYER_ENTERING_WORLD")
     local itemButtons, spellButtons, sharedCamp = {}, {}, nil
+    local frostArmor, arcaneIntellect
     for _, frame in ipairs(frames) do
         if frame.type == "item" then
             itemButtons[#itemButtons + 1] = frame
@@ -1164,15 +1313,42 @@ for _, classToken in ipairs({ "PRIEST", "DRUID", "WARRIOR", "MAGE", "ROGUE",
             spellButtons[#spellButtons + 1] = frame
             local druidSpell = frame.spell == "Mark of the Wild" or frame.spell == "Thorns"
                 or frame.spell == "Nature's Grasp"
+            local mageSpell = frame.spell == "Frost Armor" or frame.spell == "Arcane Intellect"
+            if frame.spell == "Frost Armor" then frostArmor = frame end
+            if frame.spell == "Arcane Intellect" then arcaneIntellect = frame end
             assert(frame.spell == "Skysight" or (classToken == "DRUID" and druidSpell)
-                or (classToken == "PRIEST" and not druidSpell), "class spell leaked")
+                or (classToken == "MAGE" and mageSpell)
+                or (classToken == "PRIEST" and not druidSpell and not mageSpell), "class spell leaked")
         elseif frame.icon and frame.icon.SetTextureArgs
             and frame.icon.SetTextureArgs[1] == "Interface\\Icons\\inv_camelot_camping_campbenefits" then
             sharedCamp = frame
         end
     end
     assert(#itemButtons == 6 and sharedCamp and sharedCamp.shown)
-    assert(#spellButtons == (classToken == "PRIEST" and 6 or classToken == "DRUID" and 4 or 1))
+    assert(#spellButtons == (classToken == "PRIEST" and 6 or classToken == "DRUID" and 4
+        or classToken == "MAGE" and 3 or 1))
+    if classToken == "MAGE" then
+        level = 1
+        assert(frostArmor and not frostArmor.shown, "unlearned Frost Armor must hide")
+        learned["Frost Armor"] = true
+        event("SPELLS_CHANGED")
+        assert(frostArmor.shown and frostArmor.unit == "player")
+        for _, id in ipairs({ 168, 7300, 7301 }) do
+            active = { { name = "Frost Armor", spellId = id } }
+            event("UNIT_AURA", "player")
+            assert(not frostArmor.shown, "verified Frost Armor ID must count: " .. id)
+        end
+        active = { { name = "Frost Armor" } }
+        event("UNIT_AURA", "player")
+        assert(not frostArmor.shown, "Frost Armor name fallback must count")
+        active[1].spellId = 99999
+        event("UNIT_AURA", "player")
+        assert(frostArmor.shown, "unknown Frost Armor IDs must not match by name")
+        active = {}
+        event("UNIT_AURA", "player")
+        assert(frostArmor.shown)
+        level = 60
+    end
     bags[0] = { 2681, 955, 211527, 3012, 3013, 1180 }
     event("BAG_UPDATE_DELAYED")
     local selected = {}
@@ -1196,6 +1372,35 @@ for _, classToken in ipairs({ "PRIEST", "DRUID", "WARRIOR", "MAGE", "ROGUE",
     event("BAG_UPDATE_DELAYED")
     for _, button in ipairs(itemButtons) do assert(not button.shown) end
     assert(sharedCamp.shown)
+    if classToken == "MAGE" then
+        level = 1
+        assert(arcaneIntellect and not arcaneIntellect.shown, "unlearned Arcane Intellect must hide")
+        learned["Arcane Intellect"] = true
+        event("SPELLS_CHANGED")
+        assert(arcaneIntellect.shown and arcaneIntellect.unit == "player")
+        for _, id in ipairs({ 1459, 1460, 1461, 10156, 10157, 23028 }) do
+            active = { { name = id == 23028 and "Arcane Brilliance" or "Arcane Intellect", spellId = id } }
+            event("UNIT_AURA", "player")
+            assert(not arcaneIntellect.shown, "verified Arcane Intellect/Brilliance ID must count: " .. id)
+        end
+        for _, name in ipairs({ "Arcane Intellect", "Arcane Brilliance" }) do
+            active = { { name = name } }
+            event("UNIT_AURA", "player")
+            assert(not arcaneIntellect.shown, "name fallback must count: " .. name)
+        end
+        active[1].spellId = 99999
+        event("UNIT_AURA", "player")
+        assert(arcaneIntellect.shown, "unknown Arcane Brilliance IDs must not match by name")
+        active, level, bags[0] = {}, 5, { 955 }
+        event("BAG_UPDATE_DELAYED")
+        assert(arcaneIntellect.shown)
+        for _, button in ipairs(itemButtons) do
+            assert(not button.shown, "a learned Arcane Intellect replaces the scroll reminder")
+        end
+        active = { { name = "Intellect", spellId = 8096 } }
+        event("UNIT_AURA", "player")
+        assert(arcaneIntellect.shown, "a scroll aura is not Arcane Intellect")
+    end
 end
 -- Learned racial reminders are available independently of class/race tokens.
 spellIDs.Skysight = 1259686

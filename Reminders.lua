@@ -18,6 +18,9 @@ addon.reminders = {
     -- Each rank verified at the Forever spell endpoint; cooldown fields tested in-client.
     { key = "grasp", class = "DRUID", name = "Nature's Grasp", cooldown = true,
         auraIDs = { 16689, 16810, 16811, 16812, 16813, 17329 } },
+    { key = "frostarmor", class = "MAGE", name = "Frost Armor", auraIDs = { 168, 7300, 7301 } },
+    { key = "arcaneintellect", class = "MAGE", name = "Arcane Intellect", alternate = "Arcane Brilliance",
+        auraIDs = { 1459, 1460, 1461, 10156, 10157, 23028 } },
     -- https://nether.wowhead.com/forever/tooltip/spell/1259686
     -- Racial availability is gated by the learned spell, not a race token.
     -- No resulting aura ID is exposed; this reminder checks cooldown only.
@@ -47,6 +50,10 @@ addon.reminders = {
     -- https://nether.wowhead.com/forever/tooltip/item/9452
     { key = "hydrocane", name = "Hydrocane", gear = true, reminderOnly = true,
         icon = "Interface\\Icons\\INV_Staff_15" },
+    -- Click only opens a chat draft; no secure cast or automatic whisper.
+    -- https://nether.wowhead.com/forever/tooltip/spell/131
+    { key = "waterbreathing", name = "Water Breathing", auraIDs = { 131 }, reminderOnly = true,
+        whisper = { class = "SHAMAN", level = 22, breath = true }, icon = "Interface\\Icons\\spell_shadow_demonbreath" },
     { key = "weightstone", name = "Solid Weightstone", item = true, reminderOnly = true,
         icon = "Interface\\Icons\\INV_Stone_Weightstone_04" },
     { key = "fishing", name = "Fishing lure", supplies = true, reminderOnly = true,
@@ -59,4 +66,25 @@ addon.reminders = {
         auraIDs = { 8099, 8100, 8101, 12178 }, icon = "Interface\\Icons\\INV_Scroll_07" },
     { key = "protection", name = "Armor", item = true,
         auraIDs = { 8091, 8094, 8095, 12175 }, icon = "Interface\\Icons\\INV_Scroll_07" },
+    -- https://nether.wowhead.com/forever/tooltip/spell/20217 and /spell/25898
+    { key = "askkings", name = "Blessing of Kings", alternate = "Greater Blessing of Kings",
+        auraIDs = { 20217, 25898 }, reminderOnly = true,
+        whisper = { class = "PALADIN", level = 20 }, icon = "Interface\\Icons\\spell_magic_magearmor" },
 }
+
+-- Share aura IDs (including group variants) with the matching self-cast reminders.
+local groupIcons = {
+    mark = "spell_nature_regeneration",
+    arcaneintellect = "spell_holy_magicalsentry",
+    fortitude = "spell_holy_wordfortitude",
+}
+for i = 1, #addon.reminders do
+    local buff = addon.reminders[i]
+    if groupIcons[buff.key] then
+        addon.reminders[#addon.reminders + 1] = {
+            key = "ask" .. buff.key, name = buff.name, alternate = buff.alternate, auraIDs = buff.auraIDs,
+            reminderOnly = true, whisper = { class = buff.class, level = 1 },
+            icon = "Interface\\Icons\\" .. groupIcons[buff.key],
+        }
+    end
+end

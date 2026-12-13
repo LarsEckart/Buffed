@@ -28,6 +28,8 @@ local cachedCooldownReady = {}
 local cachedFishingNeeded
 local cachedHydrocaneNeeded
 local cachedWeightstoneNeeded
+local whisperRecipients = {}
+local openedDrafts = {}
 local CreateStatusWindow
 local sleepingBagTimer
 local sleepingBagWarning = 15 * 60
@@ -216,6 +218,31 @@ local function RestorePosition()
     end
 end
 
+local function OpenChatForDraft()
+    -- Opening chat from addon code can taint focus in the gamepad UI.
+    if InputUtil and InputUtil.IsGamepadUIEnabled and InputUtil.IsGamepadUIEnabled() then return end
+    return (ChatFrameUtil and ChatFrameUtil.OpenChat) or ChatFrame_OpenChat
+end
+
+local function RefreshWhisperRecipients(active, breathActive)
+    if not breathActive then openedDrafts.waterbreathing = nil end
+    local prefix, slots = addon.GroupRoster()
+    if slots == 0 then
+        -- Leaving the group resets class requests, but not the current dive.
+        local waterBreathingOpened = openedDrafts.waterbreathing
+        openedDrafts = { waterbreathing = waterBreathingOpened }
+    end
+    if not slots or slots == 0 or not OpenChatForDraft() then return end
+    local levels = {}
+    for _, buff in ipairs(buffs) do
+        local request = buff.whisper
+        if request and not openedDrafts[buff.key] and (not request.breath or breathActive) and not HasBuff(active, buff) then
+            levels[request.class] = request.level
+        end
+    end
+    if next(levels) then whisperRecipients = addon.GroupBuffRecipients(prefix, slots, levels) end
+end
+
 local function Refresh()
     -- Never mutate secure buttons in combat. Their parent is hidden by a
     -- secure state driver, then we rebuild once combat ends.
@@ -224,6 +251,7 @@ local function Refresh()
         sleepingBagTimer:Cancel()
         sleepingBagTimer = nil
     end
+    whisperRecipients = {}
     if UnitIsDeadOrGhost("player") or IsMounted() then
         for _, button in ipairs(buttons) do button:Hide() end
         anchor.label:SetShown(BuffedDB.unlocked)
@@ -231,7 +259,9 @@ local function Refresh()
         return
     end
     local active, _, wellRestedExpiration = ActiveBuffs()
-    cachedHydrocaneNeeded = HydrocaneNeeded()
+    local breathActive = addon.BreathTimerActive()
+    cachedHydrocaneNeeded = HydrocaneNeeded(breathActive)
+    RefreshWhisperRecipients(active, breathActive)
     cachedFishingNeeded = FishingNeeded()
     RefreshPoison()
     -- User verified IsInInstance() returns true, "party" inside a Forever dungeon.
@@ -258,10 +288,15 @@ local function Refresh()
         if buff.key == "weightstone" then
             cachedWeightstoneNeeded = available and addon.WeightstoneNeeded()
             needed = cachedWeightstoneNeeded
+        elseif buff.whisper then needed = whisperRecipients[buff.whisper.class] ~= nil
         elseif buff.supplies then needed = cachedFishingNeeded
         elseif buff.gear then needed = cachedHydrocaneNeeded
         elseif buff.racial then needed = true -- cooldown-ready reminder, no aura mapping assumed
         else needed = not HasBuff(active, buff) end
+        -- Mages who know the spell should never be prompted to spend an Intellect scroll.
+        if needed and available and buff.key == "intellect" and class == "MAGE" and Known("Arcane Intellect") then
+            needed = false
+        end
         if needed and available and buff.fireShieldDamage and FireShieldCoversThorns(active, buff) then
             needed = false
         end
@@ -323,11 +358,29 @@ local function Initialize()
     RestorePosition()
 
     for i, buff in ipairs(buffs) do
-        local button = CreateFrame("Button", "BuffedButton" .. i, anchor, "SecureActionButtonTemplate")
+        local template = not buff.whisper and "SecureActionButtonTemplate" or nil
+        local button = CreateFrame("Button", "BuffedButton" .. i, anchor, template)
         button:SetSize(36, 36)
-        button:RegisterForClicks("AnyUp", "AnyDown")
+        if buff.whisper then
+            button:RegisterForClicks("LeftButtonUp")
+            button:SetScript("OnClick", function(self)
+                if CombatLocked() or not self:IsShown() then return end
+                RunSafely(buff.name .. " whisper draft", function()
+                    local targetClass = buff.whisper.class
+                    local recipient = whisperRecipients[targetClass]
+                    Refresh() -- Revalidate the aura, roster and any breath requirement.
+                    local open = OpenChatForDraft()
+                    if not recipient or recipient ~= whisperRecipients[targetClass] or not open then return end
+                    if open("/w " .. recipient .. " Please buff me with " .. buff.name) == false then return end
+                    openedDrafts[buff.key] = true
+                    Refresh()
+                end)
+            end)
+        else
+            button:RegisterForClicks("AnyUp", "AnyDown")
+        end
         if buff.reminderOnly then
-            -- No secure action: this is an informational reminder, not a cast.
+            -- Informational reminders and chat drafts have no secure action.
         elseif buff.poison then
             button:SetAttribute("type", "macro")
         elseif buff.item then
@@ -343,8 +396,11 @@ local function Initialize()
         button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square")
         button:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetText(self.displayName or buff.name)
-            if buff.supplies then
+            GameTooltip:SetText(buff.whisper and ("Ask for " .. buff.name) or (self.displayName or buff.name))
+            if buff.whisper then
+                GameTooltip:AddLine("Click to draft a whisper to " .. (whisperRecipients[buff.whisper.class] or "a group member")
+                    .. ". Press Enter to send it.", 1, 1, 1)
+            elseif buff.supplies then
                 GameTooltip:AddLine(self.noLure
                     and "Fishing Pole equipped without a temporary enchant; no supported lure in bags. Remember your staff! This icon is not clickable."
                     or "Fishing Pole equipped without a temporary enchant; lure in bags. Check its Fishing skill requirement. Remember your staff! This icon is not clickable.", 1, 1, 1)
@@ -468,7 +524,7 @@ local function HandleCommand(message)
                     or ready and ", cooldown ready" or ", cooldown not ready"
                 if CombatLocked() then cooldownState = cooldownState .. " (cached, not live)" end
             end
-            AddLine(buff.name .. ": "
+            AddLine(buff.name .. (buff.whisper and " (request): " or ": ")
                 .. (available == nil and "availability/learned state unknown"
                     or (buff.supplies and (available and "lure in bags (skill not checked)" or "no supported lure in bags")
                         or (buff.item or buff.gear) and (available and "usable item in bags" or "no supported usable item")
@@ -476,6 +532,8 @@ local function HandleCommand(message)
                         or (available and "learned" or "not learned")))
                 .. (buff.supplies and (cachedFishingNeeded == nil and ", pole/enchant state unknown"
                         or cachedFishingNeeded and ", pole equipped without temporary enchant" or ", not needed")
+                    or buff.whisper and ((whisperRecipients[buff.whisper.class] and ", whisper draft ready" or ", no draft available")
+                        .. (CombatLocked() and " (cached, not live)" or ""))
                     or buff.gear and (cachedHydrocaneNeeded == nil and ", breath/equipment state unknown"
                         or cachedHydrocaneNeeded and ", breath timer active, unequipped" or ", not needed")
                     or buff.key == "weightstone" and (cachedWeightstoneNeeded == nil and ", staff/enchant state unknown"
@@ -533,6 +591,7 @@ events:RegisterEvent("MIRROR_TIMER_START")
 events:RegisterEvent("MIRROR_TIMER_STOP")
 events:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
 events:RegisterEvent("UNIT_INVENTORY_CHANGED")
+events:RegisterEvent("GROUP_ROSTER_UPDATE")
 local function HandleEvent(_, event, unit)
     if event == "PLAYER_REGEN_DISABLED" then combatEventActive = true
     elseif event == "PLAYER_REGEN_ENABLED" then combatEventActive = false end

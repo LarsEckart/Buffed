@@ -26,6 +26,10 @@ that hand (main hand first). If both need poison, wait for the first application
 then click again. Selects the highest-level usable carried poison, not a build-specific
 poison type. Any existing temporary enchant, including a stone, hides the reminder for that hand.
 
+**Mages** get **Frost Armor** and **Arcane Intellect** once learned. Click to
+cast them on yourself. Arcane Brilliance also satisfies the Arcane Intellect
+reminder, and mages who know Arcane Intellect aren't prompted to use scrolls.
+
 **Druids** also get **Mark of the Wild** (Gift of the Wild counts), **Thorns**,
 and **Nature's Grasp**. Thorns hides when an active Fire Shield's base damage
 matches or exceeds the damage in your Thorns tooltip. Fire Shield damage bonuses
@@ -61,6 +65,15 @@ only when learned and missing; click to cast on yourself.
   breath. Hides once equipped or the breath bar disappears, without needing to
   stop moving; does not restore
   your previous weapon automatically.
+- **Water Breathing** — appears when your breath bar is active, you lack the
+  buff, and another Shaman at level 22+ is in your party or raid. Click once per
+  breath-bar episode to draft a whisper, then press Enter to send it. Buffed
+  never sends the whisper automatically. Hidden in the gamepad UI.
+- **Group buff requests** — when missing Mark of the Wild, Arcane Intellect,
+  Power Word: Fortitude, or Blessing of Kings, look for a request icon if the
+  right class is in your group. Click to draft “Please buff me with …” and
+  press Enter to send. Each request can be drafted once until you leave the
+  group. Equivalent group buffs count. Hidden in the gamepad UI.
 - **Fishing lure** — informational icon when Fishing Pole (6256) is equipped
   without a temporary enchant. Shows a carried lure's icon, or the fishing-pole
   icon if you have no supported lures.
