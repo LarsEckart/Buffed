@@ -129,7 +129,8 @@ local function ActiveBuffs()
         if not name then break end
         -- Prefer verified IDs. Only fall back to names if the API omits the ID;
         -- an unknown ID with a familiar name must not silently count as verified.
-        if spellID then active[spellID] = true
+        -- Keep the index for looking up a known aura's live tooltip during refresh.
+        if spellID then active[spellID] = i
         else active[name] = true end
         details[#details + 1] = name .. " (spell ID: " .. tostring(spellID or "unavailable") .. ")"
     end
@@ -189,13 +190,27 @@ local function HasBuff(active, buff)
     return active[buff.name] or active[buff.alternate] or active[buff.other]
 end
 
+local function FireShieldTooltipDamage(index)
+    local getTooltip = C_TooltipInfo and C_TooltipInfo.GetUnitBuff
+    if not getTooltip then return end
+    local tooltip = getTooltip("player", index)
+    if issecretvalue and issecretvalue(tooltip) then return end
+    for _, line in ipairs(tooltip and tooltip.lines or {}) do
+        local text = line.leftText
+        if not (issecretvalue and issecretvalue(text)) and type(text) == "string" then
+            local damage = tonumber(text:match("(%d+) Fire damage to attacker"))
+            if damage then return damage end
+        end
+    end
+end
+
 local function FireShieldCoversThorns(active, buff)
-    -- Only called during out-of-combat refresh. Use the verified Fire Shield
-    -- base damage; the active aura's modified damage is not available here.
+    -- Only called during out-of-combat refresh, with fresh aura indices.
     local shieldDamage
-    for id, damage in pairs(buff.fireShieldDamage) do
-        if active[id] and (not shieldDamage or damage > shieldDamage) then
-            shieldDamage = damage
+    for id, baseDamage in pairs(buff.fireShieldDamage) do
+        if active[id] then
+            local damage = FireShieldTooltipDamage(active[id]) or baseDamage
+            if not shieldDamage or damage > shieldDamage then shieldDamage = damage end
         end
     end
     if not shieldDamage or not (C_Spell and C_Spell.GetSpellInfo and C_Spell.GetSpellDescription) then
@@ -233,14 +248,25 @@ local function RefreshWhisperRecipients(active, breathActive)
         openedDrafts = { waterbreathing = waterBreathingOpened }
     end
     if not slots or slots == 0 or not OpenChatForDraft() then return end
-    local levels = {}
+    local levels, eligible = {}, {}
     for _, buff in ipairs(buffs) do
         local request = buff.whisper
         if request and not openedDrafts[buff.key] and (not request.breath or breathActive) and not HasBuff(active, buff) then
             levels[request.class] = request.level
+            if request.fallback then levels[request.fallback.class] = request.fallback.level end
+            eligible[#eligible + 1] = buff
         end
     end
-    if next(levels) then whisperRecipients = addon.GroupBuffRecipients(prefix, slots, levels) end
+    if not next(levels) then return end
+    local recipients = addon.GroupBuffRecipients(prefix, slots, levels)
+    for _, buff in ipairs(eligible) do
+        local request = buff.whisper
+        if not recipients[request.class] then request = request.fallback end
+        local recipient = request and recipients[request.class]
+        if recipient then
+            whisperRecipients[buff.key] = { name = recipient, spell = request.spell or buff.name }
+        end
+    end
 end
 
 local function Refresh()
@@ -288,7 +314,7 @@ local function Refresh()
         if buff.key == "weightstone" then
             cachedWeightstoneNeeded = available and addon.WeightstoneNeeded()
             needed = cachedWeightstoneNeeded
-        elseif buff.whisper then needed = whisperRecipients[buff.whisper.class] ~= nil
+        elseif buff.whisper then needed = whisperRecipients[buff.key] ~= nil
         elseif buff.supplies then needed = cachedFishingNeeded
         elseif buff.gear then needed = cachedHydrocaneNeeded
         elseif buff.racial then needed = true -- cooldown-ready reminder, no aura mapping assumed
@@ -366,12 +392,12 @@ local function Initialize()
             button:SetScript("OnClick", function(self)
                 if CombatLocked() or not self:IsShown() then return end
                 RunSafely(buff.name .. " whisper draft", function()
-                    local targetClass = buff.whisper.class
-                    local recipient = whisperRecipients[targetClass]
+                    local draft = whisperRecipients[buff.key]
                     Refresh() -- Revalidate the aura, roster and any breath requirement.
+                    local current = whisperRecipients[buff.key]
                     local open = OpenChatForDraft()
-                    if not recipient or recipient ~= whisperRecipients[targetClass] or not open then return end
-                    if open("/w " .. recipient .. " Please buff me with " .. buff.name) == false then return end
+                    if not draft or not current or draft.name ~= current.name or draft.spell ~= current.spell or not open then return end
+                    if open("/w " .. draft.name .. " Please buff me with " .. draft.spell) == false then return end
                     openedDrafts[buff.key] = true
                     Refresh()
                 end)
@@ -396,9 +422,10 @@ local function Initialize()
         button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square")
         button:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetText(buff.whisper and ("Ask for " .. buff.name) or (self.displayName or buff.name))
+            local draft = whisperRecipients[buff.key]
+            GameTooltip:SetText(buff.whisper and ("Ask for " .. (draft and draft.spell or buff.name)) or (self.displayName or buff.name))
             if buff.whisper then
-                GameTooltip:AddLine("Click to draft a whisper to " .. (whisperRecipients[buff.whisper.class] or "a group member")
+                GameTooltip:AddLine("Click to draft a whisper to " .. (draft and draft.name or "a group member")
                     .. ". Press Enter to send it.", 1, 1, 1)
             elseif buff.supplies then
                 GameTooltip:AddLine(self.noLure
@@ -532,7 +559,7 @@ local function HandleCommand(message)
                         or (available and "learned" or "not learned")))
                 .. (buff.supplies and (cachedFishingNeeded == nil and ", pole/enchant state unknown"
                         or cachedFishingNeeded and ", pole equipped without temporary enchant" or ", not needed")
-                    or buff.whisper and ((whisperRecipients[buff.whisper.class] and ", whisper draft ready" or ", no draft available")
+                    or buff.whisper and ((whisperRecipients[buff.key] and ", whisper draft ready" or ", no draft available")
                         .. (CombatLocked() and " (cached, not live)" or ""))
                     or buff.gear and (cachedHydrocaneNeeded == nil and ", breath/equipment state unknown"
                         or cachedHydrocaneNeeded and ", breath timer active, unequipped" or ", not needed")

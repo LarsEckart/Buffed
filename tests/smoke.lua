@@ -439,7 +439,7 @@ level, mainHand, bags[0] = 22, nil, {}
 do
     local playerClass, playerLevel = UnitClass, UnitLevel
     local roster = {
-        party1 = { "Druid", "", "DRUID", 40 },
+        party1 = { "WarlockHelper", "OtherRealm", "WARLOCK", 15 },
         party2 = { "TooLow", "", "SHAMAN", 21 },
         party3 = { "Helper", "OtherRealm", "SHAMAN", 36 },
     }
@@ -495,6 +495,7 @@ do
     button.OnClick(button)
     assert(draft == "/w Helper-OtherRealm Please buff me with Water Breathing")
     assert(not button.shown and drafts == 1)
+    roster.party1[4] = 16
     event("GROUP_ROSTER_UPDATE")
     event("PLAYER_STOPPED_MOVING")
     button.OnClick(button)
@@ -514,19 +515,32 @@ do
     event("UNIT_AURA", "player")
     assert(not button.shown, "the player must not be a whisper recipient")
     roster.raid2 = { "RaidHelper", "", "SHAMAN", 22 }
+    roster.raid3 = { "LockHelper", "OtherRealm", "WARLOCK", 16 }
+    count = 3
+    active = { { name = "Unending Breath", spellId = 5697 } }
+    event("UNIT_AURA", "player")
+    assert(not button.shown, "Unending Breath satisfies either request")
+    active = {}
     InputUtil = { IsGamepadUIEnabled = function() return true end }
     event("GROUP_ROSTER_UPDATE")
     assert(not button.shown, "drafts must not open chat in gamepad UI")
     InputUtil = nil
     event("GROUP_ROSTER_UPDATE")
     assert(button.shown)
+    roster.raid3 = nil
+    button.OnClick(button) -- Preferred Warlock left; do not silently draft to the Shaman.
+    assert(button.shown and drafts == 1)
+    roster.raid3 = { "LockHelper", "OtherRealm", "WARLOCK", 16 }
+    event("GROUP_ROSTER_UPDATE")
     button.OnClick(button)
-    assert(draft:find("/w RaidHelper ", 1, true) == 1 and drafts == 2)
+    assert(draft == "/w LockHelper-OtherRealm Please buff me with Unending Breath" and drafts == 2)
+    assert(not button.shown, "the Warlock draft also consumes the shared dive limit")
     mirrorTimers = {}
     event("MIRROR_TIMER_STOP", "BREATH")
     nextFrame()
     -- Ordinary class buffs don't require a breath timer and use separate drafts.
     raid, count = false, 5
+    roster.party1 = { "Druid", "", "DRUID", 40 }
     roster.party2 = { "Mage", "", "MAGE", 55 }
     roster.party3 = { "Priest", "", "PRIEST", 48 }
     roster.party4 = { "Paladin", "", "PALADIN", 19 }
@@ -1240,9 +1254,27 @@ do
     description = "Causes 9 Nature damage to attackers when hit."
     event("UNIT_AURA", "player")
     assert(not thorns.shown, "equal Fire Shield base damage hides the reminder")
+    description = "Causes 12 Nature damage to attackers when hit."
+    active = { { name = "Blood Pact", spellId = 11766 }, { name = "Fire Shield", spellId = 8317 } }
+    local shieldText = "Does 17 Fire damage to attacker when struck."
+    C_TooltipInfo = { GetUnitBuff = function(unit, index)
+        assert(not combat and unit == "player" and index == 2, "read only the known Fire Shield aura")
+        return { lines = { { leftText = "Fire Shield" }, { leftText = shieldText } } }
+    end }
+    event("UNIT_AURA", "player")
+    assert(not thorns.shown, "live Fire Shield damage must take priority over base damage")
+    combat = true
+    event("PLAYER_REGEN_DISABLED")
+    event("UNIT_AURA", "player")
+    combat = false
+    event("PLAYER_REGEN_ENABLED")
+    shieldText = "Tooltip unavailable"
+    event("UNIT_AURA", "player")
+    assert(thorns.shown, "unreadable Fire Shield tooltip falls back to base damage")
     active = {}
     event("UNIT_AURA", "player")
     assert(thorns.shown, "Fire Shield expiry restores the reminder")
+    C_TooltipInfo = nil
     C_Spell.GetSpellDescription = nil
     spellIDs.Thorns = 467
 end

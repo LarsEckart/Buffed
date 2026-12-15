@@ -418,12 +418,16 @@ data sources, and test procedures belong here or beside the relevant code.
   click after application. Confirm the icon updates without movement and returns
   after expiration. Mocks check macro attributes, not client macro execution.
 
-### Water Breathing whisper reminder
+### Underwater breathing whisper reminder
 
 - Verified Forever spell 131 at https://nether.wowhead.com/forever/tooltip/spell/131:
   Shaman level 22, 30-yard range, 10-minute Water Breathing buff, and one
-  Shiny Fish Scale reagent. Level is only an eligibility check; spell knowledge,
-  reagents, and range are not inferred.
+  Shiny Fish Scale reagent. Verified 5697 at
+  https://nether.wowhead.com/forever/tooltip/spell/5697: Warlock level 16,
+  30-yard range, 10-minute Unending Breath buff, no listed reagent. The single
+  reminder prefers a Warlock and falls back to a Shaman; either aura satisfies
+  it and both choices share the same dive limit. Level is only an eligibility
+  check; spell knowledge, reagents, and range are not inferred.
 - Shares Hydrocane's verified BREATH timer check. No polling, combat data reads,
   or chat actions in combat. Scans party/raid slots on roster and existing
   refresh events; the user confirmed the party scan returns a Shaman's name,
@@ -433,10 +437,11 @@ data sources, and test procedures belong here or beside the relevant code.
   alias), never sends it. The icon hides until a refresh sees no breath timer
   after a draft opens, even if the draft is discarded. The gamepad UI is
   excluded because opening chat from addon code can taint its focus path.
-- In-game: /reload, start a breath bar with an eligible Shaman, click and
-  verify the draft recipient and text, then press Escape or Enter. Confirm no
-  message before Enter, no repeat while the same bar is active, and that the
-  next breath episode can offer a draft again. Share /buffed status if stale.
+- In-game: /reload, start a breath bar with an eligible Warlock (then with
+  only a Shaman), and verify the draft recipient and spell. Confirm no message
+  before Enter, no repeat if the other class joins during the same dive, and
+  that the next breath episode can offer a draft again. Share /buffed status
+  if stale.
 
 ### Group class buff requests
 
@@ -599,16 +604,17 @@ data sources, and test procedures belong here or beside the relevant code.
   all six aura IDs, name fallback, unknown-ID rejection, druid scope,
   combat scan suppression and mount/death hiding.
 - Fire Shield suppression uses verified Forever base damage for IDs 2947/8316/
-  8317/11770/11771 (5/7/9/11/13 per hit, three minutes; same tooltip endpoint).
-  The user confirmed their 9-damage Thorns was refused while aura 8317 showed
-  11 damage, then cast successfully after it expired. Ties also hide the icon
-  by request, not because equal-damage stacking was verified. The user's
-  out-of-combat C_Spell.GetSpellDescription lookup returned Thorns with 9 damage
-  and a ten-minute duration. Compare its English damage text to Fire Shield's
-  base damage only; actual buff scaling and rank resolution on other characters
-  are unverified. Unknown aura IDs or unavailable descriptions leave the reminder
-  unchanged. Next time Fire Shield is active, verify the icon hides and returns
-  at expiry via UNIT_AURA without movement.
+  8317/11770/11771 (5/7/9/11/13 per hit, three minutes; same tooltip endpoint)
+  as a fallback. The user previously observed a 9-damage Thorns refused while
+  aura 8317 showed 11 damage and subsequently reported 17 damage on that aura
+  with "A more powerful spell is active." Out of combat, prefer the active
+  aura's English tooltip damage from C_TooltipInfo.GetUnitBuff. Fall back to
+  base damage if unavailable; unknown aura IDs or unreadable Thorns descriptions
+  leave the reminder unchanged. The user's prior out-of-combat
+  C_Spell.GetSpellDescription lookup returned Thorns with 9 damage and a
+  ten-minute duration. Ties hide by request, not because equal-damage stacking
+  was verified. In-game, confirm the icon hides with the 17-damage Fire Shield
+  when Thorns deals less and returns at expiry via UNIT_AURA without movement.
 - In-game validation pending: `/reload`, remove Thorns, click its reminder
   with another unit targeted; confirm self-cast and disappearance. Check
   combat/mount/death suppression. If detection fails,

@@ -52,8 +52,11 @@ addon.reminders = {
         icon = "Interface\\Icons\\INV_Staff_15" },
     -- Click only opens a chat draft; no secure cast or automatic whisper.
     -- https://nether.wowhead.com/forever/tooltip/spell/131
-    { key = "waterbreathing", name = "Water Breathing", auraIDs = { 131 }, reminderOnly = true,
-        whisper = { class = "SHAMAN", level = 22, breath = true }, icon = "Interface\\Icons\\spell_shadow_demonbreath" },
+    -- https://nether.wowhead.com/forever/tooltip/spell/5697
+    { key = "waterbreathing", name = "Water Breathing", alternate = "Unending Breath",
+        auraIDs = { 131, 5697 }, reminderOnly = true, icon = "Interface\\Icons\\spell_shadow_demonbreath",
+        whisper = { class = "WARLOCK", level = 16, spell = "Unending Breath", breath = true,
+            fallback = { class = "SHAMAN", level = 22 } } },
     { key = "weightstone", name = "Solid Weightstone", item = true, reminderOnly = true,
         icon = "Interface\\Icons\\INV_Stone_Weightstone_04" },
     { key = "fishing", name = "Fishing lure", supplies = true, reminderOnly = true,

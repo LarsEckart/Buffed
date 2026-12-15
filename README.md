@@ -31,10 +31,10 @@ cast them on yourself. Arcane Brilliance also satisfies the Arcane Intellect
 reminder, and mages who know Arcane Intellect aren't prompted to use scrolls.
 
 **Druids** also get **Mark of the Wild** (Gift of the Wild counts), **Thorns**,
-and **Nature's Grasp**. Thorns hides when an active Fire Shield's base damage
-matches or exceeds the damage in your Thorns tooltip. Fire Shield damage bonuses
-aren't counted. Nature's Grasp appears only when learned, missing, and
-off cooldown; click to cast on yourself.
+and **Nature's Grasp**. Thorns hides when an active Fire Shield's tooltip damage
+matches or exceeds the damage in your Thorns tooltip. If the buff tooltip can't
+be read, Buffed uses Fire Shield's base damage. Nature's Grasp appears only when
+learned, missing, and off cooldown; click to cast on yourself.
 **Priests** also get the spell reminders listed below. Spell reminders appear
 only when learned and missing; click to cast on yourself.
 
@@ -65,10 +65,11 @@ only when learned and missing; click to cast on yourself.
   breath. Hides once equipped or the breath bar disappears, without needing to
   stop moving; does not restore
   your previous weapon automatically.
-- **Water Breathing** — appears when your breath bar is active, you lack the
-  buff, and another Shaman at level 22+ is in your party or raid. Click once per
-  breath-bar episode to draft a whisper, then press Enter to send it. Buffed
-  never sends the whisper automatically. Hidden in the gamepad UI.
+- **Underwater breathing** — while your breath bar is active and neither buff
+  is up, ask a Warlock at level 16+ for **Unending Breath** or, if none is in your
+  party or raid, a Shaman at level 22+ for **Water Breathing**. Click to draft
+  one whisper per breath-bar episode, then press Enter to send it. Hidden in
+  the gamepad UI.
 - **Group buff requests** — when missing Mark of the Wild, Arcane Intellect,
   Power Word: Fortitude, or Blessing of Kings, look for a request icon if the
   right class is in your group. Click to draft “Please buff me with …” and
