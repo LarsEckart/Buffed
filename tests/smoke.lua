@@ -101,7 +101,7 @@ C_Container = {
 }
 C_Item = { GetItemIconByID = function(id) return id + 100000 end }
 local spellIDs = {
-    ["Power Word: Fortitude"] = 1244, ["Inner Fire"] = 588, ["Shadowguard"] = 18137,
+    ["Power Word: Fortitude"] = 1243, ["Inner Fire"] = 588, ["Shadowguard"] = 18137,
     ["Divine Spirit"] = 14752, ["Shadow Protection"] = 976, ["Frost Armor"] = 168,
     ["Arcane Intellect"] = 1459,
 }
@@ -1296,6 +1296,42 @@ end
 active = { { name = "Mark of the Wild", spellId = 999999 } }
 event("UNIT_AURA", "player")
 assert(mark.shown, "unknown Mark IDs must not match by name")
+do
+    local hasSpell = C_SpellBook.IsSpellInSpellBook
+    local highest = 4
+    local ranks = { [1126] = 1, [5232] = 2, [6756] = 3, [5234] = 4, [8907] = 5, [9884] = 6, [9885] = 7 }
+    C_SpellBook.IsSpellInSpellBook = function(id, bank, overrides)
+        local rank = ranks[id]
+        if not rank then
+            assert(id ~= 21849 and id ~= 21850, "Gift does not determine the learned Mark rank")
+            return hasSpell(id, bank, overrides)
+        end
+        recordScan()
+        assert(not combat and bank == 0 and overrides == true)
+        return rank <= highest
+    end
+    active = { { name = "Mark of the Wild", spellId = 5234 } }
+    event("UNIT_AURA", "player")
+    assert(not mark.shown, "matching rank satisfies Mark")
+    highest = 5
+    event("SPELLS_CHANGED")
+    assert(mark.shown and mark.spell == "Mark of the Wild" and mark.unit == "player",
+        "learning rank 5 shows the self-cast reminder even while rank 4 remains active")
+    for _, id in ipairs({ 8907, 9884, 9885, 21849, 21850 }) do
+        active = { { name = "client aura", spellId = id } }
+        event("UNIT_AURA", "player")
+        assert(not mark.shown, "equal or stronger aura satisfies Mark: " .. id)
+    end
+    highest = 7
+    active = { { name = "Gift of the Wild", spellId = 21849 } }
+    event("SPELLS_CHANGED")
+    assert(mark.shown, "Gift equivalent to rank 6 does not satisfy learned rank 7")
+    active = { "Mark of the Wild" }
+    event("UNIT_AURA", "player")
+    assert(not mark.shown, "name-only aura still counts when its rank is unknown")
+    C_SpellBook.IsSpellInSpellBook = hasSpell
+    active = {}
+end
 bags[0] = { 2681 }
 event("BAG_UPDATE_DELAYED")
 assert(druidFood.shown and druidFood.item == "item:2681" and druidFood.unit == "player")
@@ -1485,6 +1521,58 @@ assert(skysight.shown, "ready Skysight should return after combat")
 learned.Skysight = false
 event("SPELLS_CHANGED")
 assert(not skysight.shown)
+-- Ranked self-casts upgrade a weaker aura without changing the secure action.
+do
+    local hasSpell = C_SpellBook.IsSpellInSpellBook
+    cooldownInfo.startTime, cooldownInfo.duration, cooldownInfo.isEnabled = 0, 0, true
+    for _, entry in ipairs({
+        { "MAGE", "Arcane Intellect", 10156, 10157, 23028 },
+        { "MAGE", "Frost Armor", 7300, 7301 },
+        { "PRIEST", "Power Word: Fortitude", 10937, 10938, 21564, 21562 },
+        { "PRIEST", "Divine Spirit", 14819, 27841, 27681 },
+        { "PRIEST", "Shadow Protection", 10957, 10958, 27683 },
+        { "PRIEST", "Inner Fire", 10951, 10952 },
+        { "PRIEST", "Shadowguard", 19311, 19312 },
+        { "DRUID", "Thorns", 9756, 9910 },
+        { "DRUID", "Nature's Grasp", 16813, 17329 },
+    }) do
+        local token, spell, lower, higher, group, lowerGroup = (table.unpack or unpack)(entry)
+        local upgraded = false
+        C_SpellBook.IsSpellInSpellBook = function(id, bank, overrides)
+            recordScan()
+            assert(bank == 0 and overrides == true)
+            assert(id ~= group and id ~= lowerGroup, "group auras are not self-cast ranks")
+            return id == lower or (upgraded and id == higher)
+        end
+        function UnitClass() return token, token end
+        frames, active, learned, bags = {}, { { name = spell, spellId = lower } }, {}, {}
+        BuffedDB = nil
+        loadAddon()
+        event("PLAYER_ENTERING_WORLD")
+        local button
+        for _, frame in ipairs(frames) do
+            if frame.spell == spell then button = frame end
+        end
+        assert(button and not button.shown, spell .. ": equal rank satisfies reminder")
+        upgraded = true
+        event("SPELLS_CHANGED")
+        assert(button.shown and button.unit == "player", spell .. ": newly learned rank upgrades weaker aura")
+        if lowerGroup then
+            active = { { name = "group aura", spellId = lowerGroup } }
+            event("UNIT_AURA", "player")
+            assert(button.shown, spell .. ": weaker group aura does not satisfy reminder")
+        end
+        active = { { name = spell, spellId = higher } }
+        event("UNIT_AURA", "player")
+        assert(not button.shown, spell .. ": upgraded rank satisfies reminder")
+        if group then
+            active = { { name = "group aura", spellId = group } }
+            event("UNIT_AURA", "player")
+            assert(not button.shown, spell .. ": equivalent group aura satisfies reminder")
+        end
+    end
+    C_SpellBook.IsSpellInSpellBook = hasSpell
+end
 -- Rogue poison uses one secure macro, one hand per hardware click.
 frames, active, learned, bags = {}, {}, {}, { [0] = { 6947 } }
 BuffedDB = nil

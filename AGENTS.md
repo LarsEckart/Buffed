@@ -524,6 +524,23 @@ data sources, and test procedures belong here or beside the relevant code.
   Remove Well-Rested to restore it; remove the bag to hide it. Confirm normal
   combat suppression.
 
+### Ranked self-cast reminders
+
+- Rechecked the ranked Druid, Mage, and Priest self-casts at
+  `https://nether.wowhead.com/forever/tooltip/spell/{ID}`. The aura lists in
+  `Reminders.lua` put self-cast ranks in ascending order, then any group
+  equivalents. Arcane Brilliance is equivalent to Arcane Intellect rank 5,
+  Prayers of Fortitude to ranks 5/6, Prayer of Spirit to rank 4, and Prayer
+  of Shadow Protection to rank 3 (with a longer duration). Gift mappings
+  are documented below. No remaining-duration or talent scaling comparison.
+- A lower verified rank no longer satisfies a self-cast reminder when a
+  higher rank is learned. No change to group requests, secure casts, the
+  Nature's Grasp cooldown check, or Thorns' Fire Shield suppression.
+- Mocks exercise rank upgrades and group equivalents for all supported
+  ranked self-casts. The user confirmed the Mark upgrade works in Forever.
+  Client verification for the others: keep a lower-rank buff, learn a higher
+  rank, confirm the icon appears on learning and hides after clicking it.
+
 ### Druid Mark of the Wild reminder
 
 - Druids currently get `mark`, `thorns` and the shared `food` and `camp` reminders.
@@ -536,15 +553,17 @@ data sources, and test procedures belong here or beside the relevant code.
   All list one-hour buffs. Mark grants armor, with attributes from level 10
   and resistances from level 30; Gift lists equivalent level-50/60 bonuses.
   No additional ranks or stacking behavior inferred.
-- Uses existing learned-spell, self-cast, out-of-combat paths; Gift also satisfies
-  the reminder. The button always casts Mark. XP food selection is unchanged.
-- Mock coverage: learned/unlearned Mark, self-target attributes, all nine IDs,
-  name fallback, unknown-ID rejection, food availability/XP detection,
-  class isolation, cached combat diagnostics, mount/death suppression.
-- Actual Forever druid casting/API behavior remains unverified. In-game:
-  `/reload`, remove Mark, click with another unit targeted, confirm self-cast
-  and icon disappearance. Check Gift, food from bags, combat/mount/death
-  suppression. Share out-of-combat `/buffed status` if detection fails.
+- The self-cast reminder compares the highest learned Mark rank with active
+  Mark and Gift IDs; Gift counts as rank 6 or 7 respectively. The user verified
+  out-of-combat `C_SpellBook.IsSpellInSpellBook(id, Enum.SpellBookSpellBank.Player, true)`:
+  8907 true and 9884 false after learning rank 5. If the learned rank or aura
+  rank is unavailable, the ordinary aura/name fallback still applies. The
+  separate group request continues to accept any verified Mark or Gift rank.
+- Mock coverage includes a learned-rank upgrade on SPELLS_CHANGED, equal and
+  stronger Mark/Gift auras, and weaker Gift. Secure self-casting is unchanged.
+  In-game: `/reload` with a lower-rank Mark, click with another unit targeted,
+  and confirm the newest rank is applied to yourself and the icon hides. Share
+  out-of-combat `/buffed status` if detection fails.
 
 ### Skyborne Skysight reminder
 

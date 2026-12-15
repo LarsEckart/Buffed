@@ -182,11 +182,28 @@ local function RefreshPoison()
     if class == "ROGUE" then poisonSlot, poisonState = addon.PoisonNeeded() end
 end
 
-local function HasBuff(active, buff)
-    if buff.poison then return poisonSlot == nil end
-    for _, id in ipairs(buff.auraIDs) do
-        if active[id] then return true end
+local knownRanks = {}
+local function HighestKnownRank(buff)
+    local bank = Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player
+    local hasSpell = C_SpellBook and C_SpellBook.IsSpellInSpellBook
+    if not (buff.ranked and bank and hasSpell) then return end
+    for rank = #buff.auraIDs, 1, -1 do
+        local id = buff.auraIDs[rank]
+        if not (buff.equivalentRanks and buff.equivalentRanks[id]) and hasSpell(id, bank, true) then
+            return rank
+        end
     end
+end
+
+local function HasBuff(active, buff, requiredRank)
+    if buff.poison then return poisonSlot == nil end
+    for rank, id in ipairs(buff.auraIDs) do
+        local auraRank = buff.equivalentRanks and buff.equivalentRanks[id] or rank
+        if active[id] and (not requiredRank or auraRank >= requiredRank) then
+            return true
+        end
+    end
+    -- A name-only aura has no known rank; keep treating it as sufficient.
     return active[buff.name] or active[buff.alternate] or active[buff.other]
 end
 
@@ -297,10 +314,12 @@ local function Refresh()
     for i, buff in ipairs(buffs) do
         local button = buttons[i]
         local item = (buff.item or buff.gear or buff.supplies) and FindConsumable(buff)
+        local rank = HighestKnownRank(buff)
+        knownRanks[buff.key] = rank
         local available
         if buff.item or buff.gear or buff.supplies then available = item ~= nil
         elseif buff.reminderOnly then available = true
-        else available = not not Known(buff.name) end
+        else available = rank ~= nil or not not Known(buff.name) end
         availability[buff.key] = available
         if buff.poison then
             button:SetAttribute("macrotext", item and poisonSlot
@@ -318,9 +337,9 @@ local function Refresh()
         elseif buff.supplies then needed = cachedFishingNeeded
         elseif buff.gear then needed = cachedHydrocaneNeeded
         elseif buff.racial then needed = true -- cooldown-ready reminder, no aura mapping assumed
-        else needed = not HasBuff(active, buff) end
+        else needed = not HasBuff(active, buff, rank) end
         -- Mages who know the spell should never be prompted to spend an Intellect scroll.
-        if needed and available and buff.key == "intellect" and class == "MAGE" and Known("Arcane Intellect") then
+        if needed and available and buff.key == "intellect" and class == "MAGE" and availability.arcaneintellect then
             needed = false
         end
         if needed and available and buff.fireShieldDamage and FireShieldCoversThorns(active, buff) then
@@ -535,10 +554,13 @@ local function HandleCommand(message)
         end
         for _, buff in ipairs(buffs) do
             local available = availability[buff.key]
+            local rank = knownRanks[buff.key]
             if not CombatLocked() then
+                rank = HighestKnownRank(buff)
+                knownRanks[buff.key] = rank
                 if buff.item or buff.gear or buff.supplies then available = FindConsumable(buff) ~= nil
                 elseif buff.reminderOnly then available = true
-                else available = not not Known(buff.name) end
+                else available = rank ~= nil or not not Known(buff.name) end
                 availability[buff.key] = available
                 if buff.key == "weightstone" then
                     cachedWeightstoneNeeded = available and addon.WeightstoneNeeded()
@@ -566,7 +588,9 @@ local function HandleCommand(message)
                     or buff.key == "weightstone" and (cachedWeightstoneNeeded == nil and ", staff/enchant state unknown"
                         or cachedWeightstoneNeeded and ", staff equipped without temporary enchant" or ", not needed")
                     or not hasAuraSnapshot and ", aura unknown"
-                    or (HasBuff(active, buff) and ", active" or ", missing"))
+                    or (HasBuff(active, buff, rank) and ", active")
+                    or (rank and HasBuff(active, buff) and ", lower rank active")
+                    or ", missing")
                 .. (cooldownState or ""))
         end
         AddLine((CombatLocked() and "Cached player buffs via " or "Player buffs via ")

@@ -26,12 +26,16 @@ that hand (main hand first). If both need poison, wait for the first application
 then click again. Selects the highest-level usable carried poison, not a build-specific
 poison type. Any existing temporary enchant, including a stone, hides the reminder for that hand.
 
-**Mages** get **Frost Armor** and **Arcane Intellect** once learned. Click to
-cast them on yourself. Arcane Brilliance also satisfies the Arcane Intellect
-reminder, and mages who know Arcane Intellect aren't prompted to use scrolls.
+Ranked self-cast reminders appear when you know a higher rank than your
+active buff. An equal or stronger group version still counts.
 
-**Druids** also get **Mark of the Wild** (Gift of the Wild counts), **Thorns**,
-and **Nature's Grasp**. Thorns hides when an active Fire Shield's tooltip damage
+**Mages** get **Frost Armor** and **Arcane Intellect** once learned. Click to
+cast them on yourself. Arcane Brilliance counts as rank 5 Arcane Intellect,
+and mages who know Arcane Intellect aren't prompted to use scrolls.
+
+**Druids** also get **Mark of the Wild**, **Thorns**, and **Nature's Grasp**.
+Mark appears if you have no Mark or Gift of the Wild as strong as your highest
+learned Mark rank. Thorns hides when an active Fire Shield's tooltip damage
 matches or exceeds the damage in your Thorns tooltip. If the buff tooltip can't
 be read, Buffed uses Fire Shield's base damage. Nature's Grasp appears only when
 learned, missing, and off cooldown; click to cast on yourself.
