@@ -4,9 +4,11 @@ local consumables = addon.consumables
 local FishingNeeded, HydrocaneNeeded = addon.FishingNeeded, addon.HydrocaneNeeded
 
 local buffs = {}
+local hasPartyCasts
 for _, buff in ipairs(addon.reminders) do
     if not buff.class or buff.class == class then
         buffs[#buffs + 1] = buff
+        hasPartyCasts = hasPartyCasts or buff.partyCast
     end
 end
 
@@ -207,6 +209,45 @@ local function HasBuff(active, buff, requiredRank)
     return active[buff.name] or active[buff.alternate] or active[buff.other]
 end
 
+local function ReadPartyBuffs(getBuff, unit)
+    local active = {}
+    for i = 1, 255 do
+        local aura = getBuff(unit, i)
+        if issecretvalue and issecretvalue(aura) then return end
+        if not aura then return active end
+        local id = aura.spellId
+        if issecretvalue and issecretvalue(id) then return end
+        if id then
+            active[id] = true
+        else
+            local name = aura.name
+            if (issecretvalue and issecretvalue(name)) or not name then return end
+            active[name] = true
+        end
+    end
+end
+
+local function MissingPartyBuff(buff, slots, partyMembers)
+    -- Refresh calls this only out of combat, after satisfying the self-buff.
+    local getBuff = C_UnitAuras and C_UnitAuras.GetBuffDataByIndex
+    if not getBuff then return end
+    for i = 1, math.min(slots, 4) do
+        local member = partyMembers[i]
+        if member == nil then
+            local unit = "party" .. i
+            local name = UnitFullName(unit)
+            member = false
+            if not (issecretvalue and issecretvalue(name)) and name and name ~= "" then
+                -- Unknown is not evidence that the buff is missing.
+                local ok, active = pcall(ReadPartyBuffs, getBuff, unit)
+                if ok and active then member = { unit = unit, name = name, active = active } end
+            end
+            partyMembers[i] = member -- Reuse the scan for other spells in this refresh.
+        end
+        if member and not HasBuff(member.active, buff) then return member.unit, member.name end
+    end
+end
+
 local function FireShieldTooltipDamage(index)
     local getTooltip = C_TooltipInfo and C_TooltipInfo.GetUnitBuff
     if not getTooltip then return end
@@ -256,9 +297,8 @@ local function OpenChatForDraft()
     return (ChatFrameUtil and ChatFrameUtil.OpenChat) or ChatFrame_OpenChat
 end
 
-local function RefreshWhisperRecipients(active, breathActive)
+local function RefreshWhisperRecipients(active, breathActive, prefix, slots)
     if not breathActive then openedDrafts.waterbreathing = nil end
-    local prefix, slots = addon.GroupRoster()
     if slots == 0 then
         -- Leaving the group resets class requests, but not the current dive.
         local waterBreathingOpened = openedDrafts.waterbreathing
@@ -304,7 +344,9 @@ local function Refresh()
     local active, _, wellRestedExpiration = ActiveBuffs()
     local breathActive = addon.BreathTimerActive()
     cachedHydrocaneNeeded = HydrocaneNeeded(breathActive)
-    RefreshWhisperRecipients(active, breathActive)
+    local groupPrefix, groupSlots = addon.GroupRoster()
+    local partyMembers = hasPartyCasts and groupPrefix == "party" and groupSlots > 0 and {}
+    RefreshWhisperRecipients(active, breathActive, groupPrefix, groupSlots)
     cachedFishingNeeded = FishingNeeded()
     RefreshPoison()
     -- User verified IsInInstance() returns true, "party" inside a Forever dungeon.
@@ -338,6 +380,18 @@ local function Refresh()
         elseif buff.gear then needed = cachedHydrocaneNeeded
         elseif buff.racial then needed = true -- cooldown-ready reminder, no aura mapping assumed
         else needed = not HasBuff(active, buff, rank) end
+        local recipientChanged
+        if buff.partyCast then
+            local unit, name
+            if partyMembers and available and not needed then
+                unit, name = MissingPartyBuff(buff, groupSlots, partyMembers)
+                needed = unit ~= nil
+            end
+            unit = unit or "player"
+            recipientChanged = button.partyUnit ~= unit or button.partyRecipient ~= name
+            if recipientChanged then button:SetAttribute("unit", unit) end
+            button.partyUnit, button.partyRecipient = unit, name
+        end
         -- Mages who know the spell should never be prompted to spend an Intellect scroll.
         if needed and available and buff.key == "intellect" and class == "MAGE" and availability.arcaneintellect then
             needed = false
@@ -371,6 +425,10 @@ local function Refresh()
             visible = visible + 1
         else
             button:Hide()
+        end
+        if recipientChanged and GameTooltip and GameTooltip:IsOwned(button) then
+            if button:IsShown() then button:GetScript("OnEnter")(button)
+            else GameTooltip:Hide() end
         end
     end
     anchor.label:SetText(BuffedDB.unlocked and "Buffed (drag here)" or "Buffed")
@@ -464,6 +522,8 @@ local function Initialize()
                 GameTooltip:AddLine("Well-Rested is missing or has less than 15 minutes left. Click to unroll, then rest inside for at least one minute.", 1, 1, 1)
             elseif buff.item then
                 GameTooltip:AddLine("Missing " .. buff.name .. ". Click to use this scroll on yourself.", 1, 1, 1)
+            elseif self.partyRecipient then
+                GameTooltip:AddLine("Click to cast on " .. self.partyRecipient .. ".", 1, 1, 1)
             else
                 GameTooltip:AddLine("Missing self-buff. Click to cast on yourself.", 1, 1, 1)
             end
@@ -655,8 +715,10 @@ local function HandleEvent(_, event, unit)
     if not enteredWorld then return end
     if event == "UNIT_AURA" then
         -- Avoid inspecting restricted event payloads as well as the aura APIs.
-        if CombatLocked() then return end
-        if unit ~= "player" then return end
+        if CombatLocked() or (issecretvalue and issecretvalue(unit)) then return end
+        if unit ~= "player" and not (hasPartyCasts and type(unit) == "string" and unit:match("^party[1-4]$")) then
+            return
+        end
     end
     if (event == "MIRROR_TIMER_START" or event == "MIRROR_TIMER_STOP"
         or (event == "UNIT_INVENTORY_CHANGED" and unit == "player")) and not CombatLocked() then

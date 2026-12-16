@@ -8,6 +8,7 @@ Download the ZIP from [Releases](https://github.com/LarsEckart/Buffed/releases)
 and extract its `Buffed` folder into `Interface/AddOns`. Enable it in the AddOns
 list, then log in or `/reload`. Missing buffs appear near the center of your screen.
 Click a spell or item icon to buff yourself, even with another unit targeted.
+The party-capable spell icons described below can also buff a teammate.
 Camp Benefits, Hydrocane, Fishing lure, and Solid Weightstone are not clickable.
 
 ## Reminders
@@ -29,18 +30,20 @@ poison type. Any existing temporary enchant, including a stone, hides the remind
 Ranked self-cast reminders appear when you know a higher rank than your
 active buff. An equal or stronger group version still counts.
 
-**Mages** get **Frost Armor** and **Arcane Intellect** once learned. Click to
-cast them on yourself. Arcane Brilliance counts as rank 5 Arcane Intellect,
-and mages who know Arcane Intellect aren't prompted to use scrolls.
+**Party buffs** work for **Mark of the Wild** (Druid), **Arcane Intellect**
+(Mage), and **Power Word: Fortitude**, **Divine Spirit**, and **Shadow Protection**
+(Priest). Each spell has one icon and prioritizes your own buff, including rank
+upgrades. When yours is covered, the icon casts on the first party member
+missing the buff, without changing your target. Any rank or group equivalent
+counts for teammates. Hover to see who will receive it. This works out of
+combat in parties, not raids; Buffed doesn't check spell range.
 
-**Druids** also get **Mark of the Wild**, **Thorns**, and **Nature's Grasp**.
-Mark appears if you have no Mark or Gift of the Wild as strong as your highest
-learned Mark rank. Thorns hides when an active Fire Shield's tooltip damage
-matches or exceeds the damage in your Thorns tooltip. If the buff tooltip can't
-be read, Buffed uses Fire Shield's base damage. Nature's Grasp appears only when
-learned, missing, and off cooldown; click to cast on yourself.
-**Priests** also get the spell reminders listed below. Spell reminders appear
-only when learned and missing; click to cast on yourself.
+**Frost Armor**, **Inner Fire**, **Shadowguard**, and **Thorns** remain
+self-only reminders. Thorns hides when Fire Shield deals at least as much
+damage as your Thorns; if its tooltip can't be read, Buffed uses Fire Shield's
+base damage. Mages who know Arcane Intellect aren't prompted to use scrolls.
+**Nature's Grasp** appears when learned, missing, and off cooldown; click
+to cast on yourself.
 
 - **Camp Benefits** — appears when the umbrella buff is missing, regardless of
   carried items. This icon cannot refresh the buff; visit a camp. Individual

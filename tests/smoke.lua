@@ -53,6 +53,7 @@ for _, name in ipairs({ "SetSize", "SetMovable", "SetClampedToScreen", "Register
     end
 end
 function methods:SetScript(name, fn) self[name] = fn end
+function methods:GetScript(name) return self[name] end
 function methods:RegisterEvent(name)
     self.events = self.events or {}
     self.events[name] = true
@@ -1332,6 +1333,77 @@ do
     C_SpellBook.IsSpellInSpellBook = hasSpell
     active = {}
 end
+do
+    local getPlayerBuff = C_UnitAuras.GetBuffDataByIndex
+    local names = { party1 = "Shaman", party2 = "Mage" }
+    local partyBuffs = { party1 = {}, party2 = {} }
+    local raid, count, partyReads = false, 3, 0
+    local hidden = {}
+    function IsInRaid() return raid end
+    function GetNumGroupMembers() return count end
+    function UnitFullName(unit) return names[unit] end
+    function issecretvalue(value) return value == hidden end
+    C_UnitAuras.GetBuffDataByIndex = function(unit, index)
+        if unit == "player" then return getPlayerBuff(unit, index) end
+        partyReads = partyReads + 1
+        recordScan()
+        if partyBuffs[unit] == false then error("party auras inaccessible") end
+        return partyBuffs[unit][index]
+    end
+    local owner, tooltip
+    GameTooltip = {
+        SetOwner = function(_, frame) owner = frame end,
+        IsOwned = function(_, frame) return owner == frame end,
+        SetText = function() end,
+        AddLine = function(_, line) tooltip = line end,
+        Show = function() end,
+        Hide = function() owner = nil end,
+    }
+    event("GROUP_ROSTER_UPDATE")
+    assert(mark.shown and mark.unit == "player" and partyReads == 0, "missing self Mark takes priority")
+    active = { { name = "Mark of the Wild", spellId = 1126 } }
+    learned["Mark of the Wild"] = false
+    event("SPELLS_CHANGED")
+    assert(not mark.shown and partyReads == 0, "unlearned party Mark must not scan")
+    learned["Mark of the Wild"] = true
+    event("SPELLS_CHANGED")
+    assert(mark.shown and mark.unit == "party1" and mark.spell == "Mark of the Wild")
+    mark:OnEnter()
+    assert(tooltip == "Click to cast on Shaman.")
+    partyBuffs.party1 = { { name = "Mark of the Wild", spellId = 1126 } }
+    event("UNIT_AURA", "party1")
+    assert(mark.shown and mark.unit == "party2" and tooltip == "Click to cast on Mage.")
+    partyBuffs.party2 = { { name = "Gift of the Wild", spellId = 21849 } }
+    event("UNIT_AURA", "party2")
+    assert(not mark.shown and mark.unit == "player" and owner == nil)
+    partyBuffs.party2 = {}
+    partyBuffs.party1 = { { name = "Mark of the Wild" } }
+    event("UNIT_AURA", "party2")
+    assert(mark.shown and mark.unit == "party2", "name-only Mark also satisfies a teammate")
+    for _, unavailable in ipairs({ false, { hidden }, { { spellId = hidden } } }) do
+        partyBuffs.party1 = unavailable
+        event("UNIT_AURA", "party1")
+        assert(mark.shown and mark.unit == "party2", "unreadable party auras must not count as missing")
+    end
+    local beforeReads, beforeMutations = partyReads, mutations
+    event("PLAYER_REGEN_DISABLED") -- Block immediately, even before lockdown is reported.
+    partyBuffs.party1, partyBuffs.party2 = {}, { { spellId = 21850 } }
+    event("UNIT_AURA", "party1")
+    event("GROUP_ROSTER_UPDATE")
+    assert(partyReads == beforeReads and mutations == beforeMutations)
+    event("PLAYER_REGEN_ENABLED")
+    assert(mark.shown and mark.unit == "party1")
+    raid = true
+    beforeReads = partyReads
+    event("GROUP_ROSTER_UPDATE")
+    assert(not mark.shown and mark.unit == "player" and partyReads == beforeReads, "do not scan raid members")
+    raid, count = false, 1
+    event("GROUP_ROSTER_UPDATE")
+    assert(not mark.shown and mark.unit == "player")
+    C_UnitAuras.GetBuffDataByIndex = getPlayerBuff
+    IsInRaid, GetNumGroupMembers, UnitFullName, issecretvalue, GameTooltip = nil, nil, nil, nil, nil
+    active = {}
+end
 bags[0] = { 2681 }
 event("BAG_UPDATE_DELAYED")
 assert(druidFood.shown and druidFood.item == "item:2681" and druidFood.unit == "player")
@@ -1572,6 +1644,75 @@ do
         end
     end
     C_SpellBook.IsSpellInSpellBook = hasSpell
+end
+-- Mage and Priest party casts share the Druid path but keep separate targets per spell.
+do
+    local getPlayerBuff = C_UnitAuras.GetBuffDataByIndex
+    for _, spec in ipairs({
+        { "MAGE", { { "Arcane Intellect", 1459, 23028 } }, { "Frost Armor" } },
+        { "PRIEST", { { "Power Word: Fortitude", 1243, 21562 }, { "Divine Spirit", 14752, 27681 },
+            { "Shadow Protection", 976, 27683 } }, { "Inner Fire", "Shadowguard" } },
+    }) do
+        local token, spellSpecs, selfOnly = spec[1], spec[2], spec[3]
+        local partyReads = 0
+        local partyBuffs = { party1 = {}, party2 = {} }
+        function UnitClass() return token, token end
+        function IsInRaid() return false end
+        function GetNumGroupMembers() return 3 end
+        function UnitFullName(unit) return unit end
+        C_UnitAuras.GetBuffDataByIndex = function(unit, index)
+            if unit == "player" then return getPlayerBuff(unit, index) end
+            partyReads = partyReads + 1
+            recordScan()
+            return partyBuffs[unit][index]
+        end
+        frames, active, learned, bags = {}, {}, {}, {}
+        BuffedDB = nil
+        for _, spell in ipairs(spellSpecs) do learned[spell[1]] = true end
+        for _, spell in ipairs(selfOnly) do learned[spell] = true end
+        loadAddon()
+        event("PLAYER_ENTERING_WORLD")
+        local spellButtons = {}
+        for _, frame in ipairs(frames) do
+            if frame.spell then spellButtons[frame.spell] = frame end
+        end
+        for _, spell in ipairs(spellSpecs) do
+            local button = assert(spellButtons[spell[1]])
+            assert(button.shown and button.unit == "player" and partyReads == 0)
+            active[#active + 1] = { spellId = spell[2], name = spell[1] }
+        end
+        event("UNIT_AURA", "player")
+        assert(partyReads == 1, "share the first teammate's empty aura scan across spells")
+        for _, spell in ipairs(spellSpecs) do
+            local button = spellButtons[spell[1]]
+            assert(button.shown and button.unit == "party1")
+        end
+        for _, spell in ipairs(selfOnly) do
+            assert(spellButtons[spell].shown and spellButtons[spell].unit == "player")
+        end
+        for i, spell in ipairs(spellSpecs) do
+            local button = spellButtons[spell[1]]
+            partyBuffs.party1[i] = { spellId = spell[3], name = "group equivalent" }
+            event("UNIT_AURA", "party1")
+            assert(button.shown and button.unit == "party2")
+            if spellSpecs[i + 1] then
+                local nextButton = spellButtons[spellSpecs[i + 1][1]]
+                assert(nextButton.shown and nextButton.unit == "party1")
+            end
+            partyBuffs.party2[i] = { spellId = spell[2], name = spell[1] }
+            event("UNIT_AURA", "party2")
+            assert(not button.shown and button.unit == "player")
+        end
+        event("PLAYER_REGEN_DISABLED")
+        local beforeReads, beforeMutations = partyReads, mutations
+        partyBuffs.party1 = {}
+        event("UNIT_AURA", "party1")
+        assert(partyReads == beforeReads and mutations == beforeMutations)
+        event("PLAYER_REGEN_ENABLED")
+        assert(spellButtons[spellSpecs[1][1]].unit == "party1")
+    end
+    C_UnitAuras.GetBuffDataByIndex = getPlayerBuff
+    IsInRaid, GetNumGroupMembers, UnitFullName = nil, nil, nil
 end
 -- Rogue poison uses one secure macro, one hand per hardware click.
 frames, active, learned, bags = {}, {}, {}, { [0] = { 6947 } }

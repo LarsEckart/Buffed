@@ -269,7 +269,7 @@ data sources, and test procedures belong here or beside the relevant code.
   abort chat submission. The first pending error is printed after combat (or
   immediately out of combat), and retained in status until reload. Request the
   `Runtime error (please share)` message if combat diagnostics fail to open.
-- Current scope excludes party/raid scanning, expiry warnings, general food
+- Current scope excludes raid aura scanning, expiry warnings, general food
   detection, a minimap button,
   and an options panel. Other classes do nothing.
 
@@ -564,6 +564,41 @@ data sources, and test procedures belong here or beside the relevant code.
   In-game: `/reload` with a lower-rank Mark, click with another unit targeted,
   and confirm the newest rank is applied to yourself and the icon hides. Share
   out-of-combat `/buffed status` if detection fails.
+
+### Party Mark of the Wild reminder
+
+- Reuses the Druid Mark icon and existing verified Forever Mark/Gift aura IDs.
+  Wowhead's Forever Mark tooltips describe casting on a friendly target (e.g.
+  https://nether.wowhead.com/forever/tooltip/spell/1126 and
+  https://nether.wowhead.com/forever/tooltip/spell/9885). Self-casting and its
+  rank checks take priority; any verified rank of Mark/Gift satisfies a teammate.
+- User verified an out-of-combat `GetBuffDataByIndex("party1", i)` scan read
+  Mark's ID when active and ended normally without it on an unbuffed Shaman.
+  A separate probe hit an access error, possibly in combat. Buffed skips
+  unreadable party aura lists rather than treating them as empty.
+- Checks party slots only, not pets, raids, range, or line of sight. Refreshes on
+  party aura and roster events as well as existing events; no combat reads,
+  secure changes in combat, or polling. In-game: reload with your own Mark
+  active and an unbuffed teammate nearby. Hover to confirm the recipient,
+  click with another unit targeted, and verify Mark goes to the teammate
+  and the icon disappears or moves on to the next unbuffed teammate.
+
+### Mage and Priest party buffs
+
+- Reuse the party Mark path for Arcane Intellect, Power Word: Fortitude,
+  Divine Spirit, and Shadow Protection. Each icon prioritizes its own self
+  buff; a verified aura of any rank or its group equivalent counts for the
+  teammate. Still casts the single-target spell. No change to group whispers.
+- Forever single-target spell tooltips rechecked at
+  https://nether.wowhead.com/forever/tooltip/spell/1459 (Arcane Intellect),
+  /spell/1243 (Fortitude), /spell/14752 (Divine Spirit), and /spell/976
+  (Shadow Protection). Group equivalents verified at the same endpoint for
+  23028, 21562, 27681, and 27683; existing verified rank lists are unchanged.
+  Frost Armor (168), Inner Fire (588), and Shadowguard (18137) remain self-only.
+- Share aura reads between reminders within one refresh, never across refreshes.
+  Mocks cover all four spells, independent party targets, group equivalents,
+  and combat guards. In-game: reload and repeat the Mark test above on a Mage
+  and Priest, confirming the tooltip and cast recipient for each learned spell.
 
 ### Skyborne Skysight reminder
 
