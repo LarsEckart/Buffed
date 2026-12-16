@@ -29,7 +29,7 @@ local hasAuraSnapshot = false
 local cachedCooldownReady = {}
 local cachedFishingNeeded
 local cachedHydrocaneNeeded
-local cachedWeightstoneNeeded
+local cachedStaffEnchantNeeded
 local whisperRecipients = {}
 local openedDrafts = {}
 local CreateStatusWindow
@@ -348,10 +348,12 @@ local function Refresh()
     local partyMembers = hasPartyCasts and groupPrefix == "party" and groupSlots > 0 and {}
     RefreshWhisperRecipients(active, breathActive, groupPrefix, groupSlots)
     cachedFishingNeeded = FishingNeeded()
+    cachedStaffEnchantNeeded = addon.StaffEnchantNeeded()
     RefreshPoison()
     -- User verified IsInInstance() returns true, "party" inside a Forever dungeon.
     local inInstance, instanceType = IsInInstance()
     local inDungeon = inInstance and instanceType == "party"
+    local inRaidInstance = inInstance and instanceType == "raid"
     local visible = 0
     for i, buff in ipairs(buffs) do
         local button = buttons[i]
@@ -372,9 +374,9 @@ local function Refresh()
             button.displayName = item and item.name or buff.name
         end
         local needed
-        if buff.key == "weightstone" then
-            cachedWeightstoneNeeded = available and addon.WeightstoneNeeded()
-            needed = cachedWeightstoneNeeded
+        if buff.staffEnchant then
+            button.displayName = item and item.name or buff.name
+            needed = cachedStaffEnchantNeeded
         elseif buff.whisper then needed = whisperRecipients[buff.key] ~= nil
         elseif buff.supplies then needed = cachedFishingNeeded
         elseif buff.gear then needed = cachedHydrocaneNeeded
@@ -414,7 +416,8 @@ local function Refresh()
             end
         end
         local missing = (available or buff.supplies) and needed and ready
-        if missing and not dungeonSuppressed and not (buff.key == "food" and moving) then
+        if missing and not dungeonSuppressed and not (buff.worldBuff and inRaidInstance)
+            and not (buff.key == "food" and moving) then
             button:ClearAllPoints()
             button:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", visible * 42, -4)
             button.noLure = buff.supplies and not item
@@ -510,8 +513,10 @@ local function Initialize()
                     or "Fishing Pole equipped without a temporary enchant; lure in bags. Check its Fishing skill requirement. Remember your staff! This icon is not clickable.", 1, 1, 1)
             elseif buff.gear then
                 GameTooltip:AddLine("Breath timer active. Equip Hydrocane for 50% longer underwater breath. This icon is not clickable.", 1, 1, 1)
-            elseif buff.key == "weightstone" then
-                GameTooltip:AddLine("Your staff has no temporary enchant. Apply the Solid Weightstone from your bags. This icon is not clickable.", 1, 1, 1)
+            elseif buff.staffEnchant then
+                GameTooltip:AddLine("Your staff has no temporary enchant. Apply this item from your bags. This icon is not clickable.", 1, 1, 1)
+            elseif buff.worldBuff then
+                GameTooltip:AddLine("World buff missing. Consider heading to town if it's being handed out. This icon is not clickable.", 1, 1, 1)
             elseif buff.reminderOnly then
                 GameTooltip:AddLine("Camp Benefits missing. Visit a camp to refresh it. This icon is not clickable.", 1, 1, 1)
             elseif buff.poison then
@@ -607,6 +612,7 @@ local function HandleCommand(message)
         if not CombatLocked() then
             cachedHydrocaneNeeded = HydrocaneNeeded()
             cachedFishingNeeded = FishingNeeded()
+            cachedStaffEnchantNeeded = addon.StaffEnchantNeeded()
             RefreshPoison()
         end
         if class == "ROGUE" then
@@ -622,9 +628,6 @@ local function HandleCommand(message)
                 elseif buff.reminderOnly then available = true
                 else available = rank ~= nil or not not Known(buff.name) end
                 availability[buff.key] = available
-                if buff.key == "weightstone" then
-                    cachedWeightstoneNeeded = available and addon.WeightstoneNeeded()
-                end
             end
             local cooldownState
             if buff.cooldown then
@@ -645,8 +648,8 @@ local function HandleCommand(message)
                         .. (CombatLocked() and " (cached, not live)" or ""))
                     or buff.gear and (cachedHydrocaneNeeded == nil and ", breath/equipment state unknown"
                         or cachedHydrocaneNeeded and ", breath timer active, unequipped" or ", not needed")
-                    or buff.key == "weightstone" and (cachedWeightstoneNeeded == nil and ", staff/enchant state unknown"
-                        or cachedWeightstoneNeeded and ", staff equipped without temporary enchant" or ", not needed")
+                    or buff.staffEnchant and (cachedStaffEnchantNeeded == nil and ", staff/enchant state unknown"
+                        or cachedStaffEnchantNeeded and ", staff equipped without temporary enchant" or ", not needed")
                     or not hasAuraSnapshot and ", aura unknown"
                     or (HasBuff(active, buff, rank) and ", active")
                     or (rank and HasBuff(active, buff) and ", lower rank active")

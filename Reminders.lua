@@ -11,6 +11,10 @@ addon.reminders = {
     -- https://nether.wowhead.com/forever/tooltip/spell/1229741
     { key = "camp", name = "Camp Benefits", auraIDs = { 1229741 }, reminderOnly = true,
         icon = "Interface\\Icons\\inv_camelot_camping_campbenefits" },
+    { key = "dragonslayer", name = "Rallying Cry of the Dragonslayer", auraIDs = { 22888 },
+        worldBuff = true, reminderOnly = true, icon = "Interface\\Icons\\inv_misc_head_dragon_01" },
+    { key = "warchief", name = "Warchief's Blessing", auraIDs = { 16609 },
+        worldBuff = true, reminderOnly = true, icon = "Interface\\Icons\\spell_arcane_teleportorgrimmar" },
     { key = "mark", ranked = true, partyCast = true, class = "DRUID", name = "Mark of the Wild", alternate = "Gift of the Wild",
         -- Mark IDs in ascending rank order, followed by equivalent Gift auras.
         auraIDs = { 1126, 5232, 6756, 5234, 8907, 9884, 9885, 21849, 21850 },
@@ -18,9 +22,6 @@ addon.reminders = {
     -- Fire Shield base damage by aura ID, verified at the same Forever endpoint.
     { key = "thorns", ranked = true, class = "DRUID", name = "Thorns", auraIDs = { 467, 782, 1075, 8914, 9756, 9910 },
         fireShieldDamage = { [2947] = 5, [8316] = 7, [8317] = 9, [11770] = 11, [11771] = 13 } },
-    -- Each rank verified at the Forever spell endpoint; cooldown fields tested in-client.
-    { key = "grasp", ranked = true, class = "DRUID", name = "Nature's Grasp", cooldown = true,
-        auraIDs = { 16689, 16810, 16811, 16812, 16813, 17329 } },
     { key = "frostarmor", ranked = true, class = "MAGE", name = "Frost Armor", auraIDs = { 168, 7300, 7301 } },
     { key = "arcaneintellect", ranked = true, partyCast = true, class = "MAGE", name = "Arcane Intellect", alternate = "Arcane Brilliance",
         auraIDs = { 1459, 1460, 1461, 10156, 10157, 23028 }, equivalentRanks = { [23028] = 5 } },
@@ -60,8 +61,12 @@ addon.reminders = {
         auraIDs = { 131, 5697 }, reminderOnly = true, icon = "Interface\\Icons\\spell_shadow_demonbreath",
         whisper = { class = "WARLOCK", level = 16, spell = "Unending Breath", breath = true,
             fallback = { class = "SHAMAN", level = 22 } } },
-    { key = "weightstone", name = "Solid Weightstone", item = true, reminderOnly = true,
+    { key = "weightstone", name = "Weightstone", item = true, reminderOnly = true, staffEnchant = true,
         icon = "Interface\\Icons\\INV_Stone_Weightstone_04" },
+    { key = "manaoil", name = "Mana Oil", item = true, reminderOnly = true, staffEnchant = true,
+        icon = "Interface\\Icons\\INV_Potion_99" },
+    { key = "wizardoil", name = "Wizard Oil", item = true, reminderOnly = true, staffEnchant = true,
+        icon = "Interface\\Icons\\INV_Potion_104" },
     { key = "fishing", name = "Fishing lure", supplies = true, reminderOnly = true,
         icon = "Interface\\Icons\\INV_Misc_Gem_Variety_02" },
     { key = "intellect", name = "Intellect", item = true, alternate = "Arcane Intellect", other = "Arcane Brilliance",

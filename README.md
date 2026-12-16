@@ -9,7 +9,7 @@ and extract its `Buffed` folder into `Interface/AddOns`. Enable it in the AddOns
 list, then log in or `/reload`. Missing buffs appear near the center of your screen.
 Click a spell or item icon to buff yourself, even with another unit targeted.
 The party-capable spell icons described below can also buff a teammate.
-Camp Benefits, Hydrocane, Fishing lure, and Solid Weightstone are not clickable.
+Camp Benefits, world buffs, Hydrocane, Fishing lure, Weightstone, Mana Oil, and Wizard Oil are not clickable.
 
 ## Reminders
 
@@ -42,12 +42,13 @@ combat in parties, not raids; Buffed doesn't check spell range.
 self-only reminders. Thorns hides when Fire Shield deals at least as much
 damage as your Thorns; if its tooltip can't be read, Buffed uses Fire Shield's
 base damage. Mages who know Arcane Intellect aren't prompted to use scrolls.
-**Nature's Grasp** appears when learned, missing, and off cooldown; click
-to cast on yourself.
 
 - **Camp Benefits** — appears when the umbrella buff is missing, regardless of
   carried items. This icon cannot refresh the buff; visit a camp. Individual
   camp benefits are not checked.
+- **World buffs** — reminders for missing Rallying Cry of the Dragonslayer
+  (Onyxia) and Warchief's Blessing (Rend). Both hide inside raid instances,
+  but being in a raid group outside the instance doesn't hide them.
 
 - **Power Word: Fortitude, Divine Spirit, Inner Fire, Shadowguard, and Shadow Protection**
   (priests) — only learned spells appear; equivalent prayer buffs also count.
@@ -88,9 +89,14 @@ to cast on yourself.
   Supports Shiny Bauble, Nightcrawlers, Bright Baubles, Aquadynamic Fish
   Attractor/Lens, and Flesh Eating Worm. Not clickable; Fishing skill is not
   checked. A handy reminder to switch back to your staff!
-- **Solid Weightstone** — appears at level 25+ when you carry one and your
-  main-hand staff has no temporary enchant. Apply it manually. Other weapon
-  types are not checked.
+- **Weightstone** — shows the strongest carried stone your level allows when
+  your main-hand staff has no temporary enchant. Supports Rough, Coarse,
+  Heavy, Solid, and Dense.
+- **Mana Oil and Wizard Oil** — each shows the strongest supported oil you carry
+  and meet the level requirement for. Supports Minor and Lesser Mana Oil, and
+  Minor, Lesser, and standard Wizard Oil. Like Weightstone, they appear only
+  for an unenchanted main-hand staff. All three can appear together; applying
+  any temporary enchant hides them all.
 - **Cozy Sleeping Bag** — appears when you carry the bag and Well-Rested is
   missing or has less than 15 minutes left. Click to unroll, then rest inside
   for at least one minute.

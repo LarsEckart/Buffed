@@ -114,7 +114,7 @@ C_Spell = {
     GetSpellInfo = function(name) return { iconID = 123, spellID = spellIDs[name] } end,
     GetSpellCooldown = function(name)
         recordScan()
-        assert(name == "Nature's Grasp" or name == "Skysight")
+        assert(name == "Skysight")
         return cooldownInfo
     end,
 }
@@ -642,7 +642,7 @@ mainHand, bags[0] = nil, {}
 event("PLAYER_EQUIPMENT_CHANGED")
 assert(not fishing.shown)
 
--- Solid Weightstone only reminds for a carried stone and an unenchanted main-hand staff.
+-- Weightstone selects the strongest eligible carried rank for an unenchanted main-hand staff.
 do
     local itemTypes = { [7710] = "Staves", [6256] = "Fishing Poles" }
     function GetItemInfoInstant(id)
@@ -676,12 +676,29 @@ do
     mainHand = nil
     event("PLAYER_EQUIPMENT_CHANGED")
     assert(not weightstone.shown)
-    level, mainHand = 24, 7710
-    event("PLAYER_LEVEL_UP")
+    mainHand = 7710
+    bags[0] = { 3239, 3240, 3241, 7965, 12643 }
+    for _, rank in ipairs({
+        { 1, 3239, "Rough" }, { 4, 3239, "Rough" },
+        { 5, 3240, "Coarse" }, { 14, 3240, "Coarse" },
+        { 15, 3241, "Heavy" }, { 24, 3241, "Heavy" },
+        { 25, 7965, "Solid" }, { 34, 7965, "Solid" },
+        { 35, 12643, "Dense" },
+    }) do
+        level = rank[1]
+        event("PLAYER_LEVEL_UP")
+        assert(weightstone.shown and weightstone.icon.SetTextureArgs[1] == 100000 + rank[2])
+        assert(weightstone.displayName == rank[3] .. " Weightstone")
+    end
+    bags[0] = { 3239, 3241 }
+    event("BAG_UPDATE_DELAYED")
+    assert(weightstone.shown and weightstone.displayName == "Heavy Weightstone")
+    level, bags[0] = 34, { 12643 }
+    event("BAG_UPDATE_DELAYED")
     assert(not weightstone.shown)
-    level = 25
+    level = 35
     event("PLAYER_LEVEL_UP")
-    assert(weightstone.shown)
+    assert(weightstone.shown and weightstone.displayName == "Dense Weightstone")
     combat = true
     event("PLAYER_REGEN_DISABLED")
     local beforeScans, beforeMutations = scans, mutations
@@ -693,7 +710,47 @@ do
     bags[0] = {}
     event("BAG_UPDATE_DELAYED")
     assert(not weightstone.shown)
-    level, mainHand, GetItemInfoInstant = 22, nil, nil
+    local mana, wizard
+    for _, frame in ipairs(frames) do
+        if frame.displayName == "Mana Oil" then mana = frame end
+        if frame.displayName == "Wizard Oil" then wizard = frame end
+    end
+    assert(mana and wizard)
+    for _, frame in ipairs({ mana, wizard }) do
+        assert(not frame.type and not frame.item and not frame.spell)
+    end
+    bags[0] = { 12643, 20744, 20745, 20746, 20747, 20750 }
+    for _, ranks in ipairs({
+        { 4 }, { 5, nil, 20744 }, { 19, nil, 20744 },
+        { 20, 20745, 20744 }, { 29, 20745, 20744 }, { 30, 20745, 20746 },
+        { 39, 20745, 20746 }, { 40, 20747, 20750 },
+    }) do
+        level = ranks[1]
+        event("PLAYER_LEVEL_UP")
+        local function check(frame, id)
+            assert(frame.shown == (id ~= nil))
+            if id then assert(frame.icon.SetTextureArgs[1] == 100000 + id) end
+        end
+        check(mana, ranks[2])
+        check(wizard, ranks[3])
+    end
+    assert(mana.displayName == "Lesser Mana Oil" and wizard.displayName == "Wizard Oil")
+    for _, state in ipairs({ true, false }) do
+        enchanted = state
+        event("UNIT_INVENTORY_CHANGED", "player")
+        assert(mana.shown == not state and wizard.shown == not state and weightstone.shown == not state)
+    end
+    enchants = {}
+    event("UNIT_INVENTORY_CHANGED", "player")
+    assert(not mana.shown and not wizard.shown and not weightstone.shown)
+    enchants = nil
+    bags[0] = { 20745, 20746 }
+    event("BAG_UPDATE_DELAYED")
+    assert(mana.shown and wizard.shown and not weightstone.shown)
+    assert(mana.displayName == "Minor Mana Oil" and wizard.displayName == "Lesser Wizard Oil")
+    level, mainHand, bags[0], GetItemInfoInstant = 22, nil, {}, nil
+    event("PLAYER_EQUIPMENT_CHANGED")
+    assert(not mana.shown and not wizard.shown)
 end
 
 -- Sleeping bag ownership and the Well-Rested renewal window use the normal item path.
@@ -791,6 +848,33 @@ assert(camp.shown)
 SlashCmdList.BUFFED("status")
 assert(combatStatusBox.SetTextArgs[1]:find("Camp Benefits: reminder only, missing", 1, true))
 combatStatusBox.OnEscapePressed()
+
+-- Missing world buffs show independently and hide only in raid instances.
+do
+    local dragonslayer, warchief
+    for _, frame in ipairs(frames) do
+        local texture = frame.icon and frame.icon.SetTextureArgs and frame.icon.SetTextureArgs[1]
+        if texture == "Interface\\Icons\\inv_misc_head_dragon_01" then dragonslayer = frame end
+        if texture == "Interface\\Icons\\spell_arcane_teleportorgrimmar" then warchief = frame end
+    end
+    assert(dragonslayer and dragonslayer.shown and not dragonslayer.type and not dragonslayer.OnClick)
+    assert(warchief and warchief.shown and not warchief.type and not warchief.OnClick)
+    active = { { name = "Rallying Cry of the Dragonslayer", spellId = 22888 } }
+    event("UNIT_AURA", "player")
+    assert(not dragonslayer.shown and warchief.shown)
+    active = { { name = "Warchief's Blessing", spellId = 16609 } }
+    event("UNIT_AURA", "player")
+    assert(dragonslayer.shown and not warchief.shown)
+    active = {}
+    inInstance, instanceType = true, "raid"
+    event("PLAYER_ENTERING_WORLD")
+    assert(not dragonslayer.shown and not warchief.shown and camp.shown)
+    inInstance, instanceType = true, "party"
+    event("PLAYER_ENTERING_WORLD")
+    assert(dragonslayer.shown and warchief.shown, "dungeons do not suppress world buff reminders")
+    inInstance, instanceType = false, "none"
+    event("PLAYER_ENTERING_WORLD")
+end
 
 -- World entry updates dungeon suppression; other reminders remain available.
 bags[0] = { 211527, 2681, 2290 }
@@ -1155,16 +1239,16 @@ function UnitClass() return "Druid", "DRUID" end
 spellIDs["Mark of the Wild"] = 1126
 spellIDs.Thorns = 467
 spellIDs["Nature's Grasp"] = 16689
+learned["Nature's Grasp"] = true -- Learning it must not create a reminder.
 loadAddon()
 event("PLAYER_ENTERING_WORLD")
-local mark, thorns, grasp, druidFood, druidCamp
+local mark, thorns, druidFood, druidCamp
 local secureButtons = 0
 for _, frame in ipairs(frames) do
     if frame.type == "spell" then
         if frame.spell == "Mark of the Wild" then mark = frame
         elseif frame.spell == "Thorns" then thorns = frame
-        elseif frame.spell == "Nature's Grasp" then grasp = frame
-        elseif frame.spell ~= "Skysight" then error("druids must not get priest spells") end
+        elseif frame.spell ~= "Skysight" then error("unexpected druid spell reminder: " .. frame.spell) end
     elseif frame.type == "item" then druidFood = druidFood or frame
     elseif frame.icon and frame.icon.SetTextureArgs
         and frame.icon.SetTextureArgs[1] == "Interface\\Icons\\inv_camelot_camping_campbenefits" then
@@ -1172,38 +1256,9 @@ for _, frame in ipairs(frames) do
     end
     if frame.type then secureButtons = secureButtons + 1 end
 end
-assert(secureButtons == 10 and mark and thorns and grasp and druidFood and druidCamp,
-    "druid scope includes Nature's Grasp and all shared reminders")
-assert(frames[1].events.SPELL_UPDATE_COOLDOWN)
-assert(not grasp.shown)
-learned["Nature's Grasp"] = true
-event("SPELLS_CHANGED")
-assert(grasp.shown and grasp.unit == "player" and grasp.type == "spell")
-cooldownInfo = { startTime = 1949.686, duration = 60, isEnabled = true }
-event("SPELL_UPDATE_COOLDOWN")
-assert(not grasp.shown)
-now = 2010
-event("SPELL_UPDATE_COOLDOWN")
-assert(grasp.shown, "expired cooldown must restore reminder")
-cooldownInfo = { startTime = 0, duration = 0, isEnabled = false }
-event("SPELL_UPDATE_COOLDOWN")
-assert(not grasp.shown)
-cooldownInfo = nil
-event("SPELL_UPDATE_COOLDOWN")
-assert(not grasp.shown, "unavailable cooldown data must not claim ready")
-cooldownInfo = { startTime = 0, duration = 0, isEnabled = true }
-for _, id in ipairs({ 16689, 16810, 16811, 16812, 16813, 17329 }) do
-    active = { { name = "client aura", spellId = id } }
-    event("UNIT_AURA", "player")
-    assert(not grasp.shown)
-end
-active = { "Nature's Grasp" }
-event("UNIT_AURA", "player")
-assert(not grasp.shown)
-active = { { name = "Nature's Grasp", spellId = 999999 } }
-event("UNIT_AURA", "player")
-assert(grasp.shown)
-active = {}
+assert(secureButtons == 9 and mark and thorns and druidFood and druidCamp,
+    "druid scope includes Mark, Thorns, and all shared reminders")
+assert(frames[1].events.SPELL_UPDATE_COOLDOWN) -- Still needed for Skysight.
 assert(druidCamp.shown)
 assert(druidCamp.type == nil and druidCamp.spell == nil and druidCamp.item == nil)
 active = { { name = "Camp Benefits", spellId = 1229741 } }
@@ -1452,7 +1507,6 @@ for _, classToken in ipairs({ "PRIEST", "DRUID", "WARRIOR", "MAGE", "ROGUE",
         elseif frame.type == "spell" then
             spellButtons[#spellButtons + 1] = frame
             local druidSpell = frame.spell == "Mark of the Wild" or frame.spell == "Thorns"
-                or frame.spell == "Nature's Grasp"
             local mageSpell = frame.spell == "Frost Armor" or frame.spell == "Arcane Intellect"
             if frame.spell == "Frost Armor" then frostArmor = frame end
             if frame.spell == "Arcane Intellect" then arcaneIntellect = frame end
@@ -1465,7 +1519,7 @@ for _, classToken in ipairs({ "PRIEST", "DRUID", "WARRIOR", "MAGE", "ROGUE",
         end
     end
     assert(#itemButtons == 6 and sharedCamp and sharedCamp.shown)
-    assert(#spellButtons == (classToken == "PRIEST" and 6 or classToken == "DRUID" and 4
+    assert(#spellButtons == (classToken == "PRIEST" and 6 or classToken == "DRUID" and 3
         or classToken == "MAGE" and 3 or 1))
     if classToken == "MAGE" then
         level = 1
@@ -1606,7 +1660,6 @@ do
         { "PRIEST", "Inner Fire", 10951, 10952 },
         { "PRIEST", "Shadowguard", 19311, 19312 },
         { "DRUID", "Thorns", 9756, 9910 },
-        { "DRUID", "Nature's Grasp", 16813, 17329 },
     }) do
         local token, spell, lower, higher, group, lowerGroup = (table.unpack or unpack)(entry)
         local upgraded = false

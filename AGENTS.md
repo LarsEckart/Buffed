@@ -172,8 +172,8 @@ or ambiguous, ask for an in-game tooltip/API result instead of guessing.
 - This evidence does not establish in-combat access, every spell's behavior,
   cooldown rate modifiers, charges, global-cooldown handling, or event delivery
   at expiry. Test newly relevant behavior specifically rather than repeating
-  already answered questions. SPELL_UPDATE_COOLDOWN expiry delivery still needs
-  in-game validation for Nature's Grasp.
+  already answered questions. The Nature's Grasp reminder has since been removed;
+  the cooldown path remains in use for Skysight.
 
 ## Combat API limits and feasibility checks
 
@@ -279,8 +279,8 @@ data sources, and test procedures belong here or beside the relevant code.
   `sleepingbag`) and informational `camp` are available to every class. Item reminders still require a carried,
   usable allowlisted item; Camp Benefits has no item prerequisite.
 - Only spell reminders are class-filtered: priests get `fortitude`, `spirit`,
-  `fire`, `shadowguard`, `shadowprotection`; druids get `mark`, `thorns`, and
-  `grasp`. This supersedes older priest/druid-only scope notes below.
+  `fire`, `shadowguard`, `shadowprotection`; druids get `mark` and `thorns`.
+  This supersedes older priest/druid-only scope notes below.
 - Mock coverage checks carried items, qualifying auras, and spell isolation
   across nine class tokens. In Forever, carry usable XP food, an Intellect
   scroll, and a bag on a druid and another class; check missing/present buffs
@@ -346,6 +346,22 @@ data sources, and test procedures belong here or beside the relevant code.
   `/reload`, check that the icon hides with Camp Benefits and returns without it;
   clicking must do nothing. Verify combat/mount/death hiding and dungeon entry/exit.
 
+### World buff reminders
+
+- Informational only: Rallying Cry of the Dragonslayer (Onyxia, 22888) and
+  Warchief's Blessing (Rend, 16609). Verified names, icons, durations (two hours
+  and one hour), and the no-effect-in-raid-instances tooltip text:
+  https://nether.wowhead.com/forever/tooltip/spell/22888
+  and https://nether.wowhead.com/forever/tooltip/spell/16609.
+- Each shows when its own aura is missing and normal bar conditions permit.
+  Outside raid instances, reminders don't check faction, location, a turn-in
+  schedule, or raid-group membership. No action on click.
+- Uses the existing IsInInstance refresh path, interpreting `true, "raid"`
+  as a raid instance. That return is also expected by the local ForeverThreat
+  addon but still needs in-client confirmation here. In-game, enter a raid
+  with both buffs missing and confirm both icons hide and return when leaving.
+  If not, share the output of `/dump IsInInstance()` inside the raid.
+
 ### Dungeon suppression
 
 - User verified `/dump IsInInstance()` returns `true, "party"` inside a Forever
@@ -387,21 +403,40 @@ data sources, and test procedures belong here or beside the relevant code.
   pole, enchant applied/removed with and without carried lures,
   no click action, and combat inventory/status scan and mutation guards.
 
-### Solid Weightstone reminder
+### Weightstone, Mana Oil, and Wizard Oil reminders
 
-- Shared informational reminder for a carried item 7965 at level 25+ and
-  an equipped main-hand staff with explicitly no temporary enchant. Existing
+- Shared informational reminder for the strongest carried, level-eligible stone
+  and an equipped main-hand staff with explicitly no temporary enchant. Existing
   enchants are left alone; no automatic application, off-hand check, or
   support for other weapon subtypes.
-- Forever sources: https://nether.wowhead.com/forever/tooltip/item/7965 and
-  https://nether.wowhead.com/forever/tooltip/spell/9903: +6 blunt weapon damage
-  for 30 minutes. Use the item's character-level requirement (25).
+- Verified Forever item tooltips at https://nether.wowhead.com/forever/tooltip/item/{ID}:
+  Rough/Coarse/Heavy/Solid/Dense are 3239/3240/3241/7965/12643. Rough has no
+  listed character-level requirement; the others require 5/15/25/35.
+- Linked spells 3112/3113/3114/9903/16622 at
+  https://nether.wowhead.com/forever/tooltip/spell/{ID} confirm +2/+3/+4/+6/+8
+  blunt weapon damage for 30 minutes. Selection uses the item requirements,
+  not the linked spell level (all list 5). Rough application below level 5
+  remains unverified in-game. Mocks cover rank boundaries, bag fallback,
+  and selected icon and name.
 - User's out-of-combat item info probe for 7710 returned Weapon / Staves.
   https://nether.wowhead.com/forever/tooltip/item/7710 confirms Loksey's
   Training Stick is a staff. This does not verify other blunt weapon types.
 - Uses existing bag, equipment, and player inventory refresh events. No
   combat reads or polling. In-game: check that the icon hides after applying
   the stone and returns at expiration; inventory event delivery is unverified.
+- Mana Oil and Wizard Oil are separate shared informational icons, each selecting
+  the strongest supported carried rank that meets the item level requirement.
+  Verified at https://nether.wowhead.com/forever/tooltip/item/{ID} and
+  https://nether.wowhead.com/forever/tooltip/spell/{ID}:
+  Minor/Lesser Mana Oil (20745/20747, spells 25118/25120) require 20/40 and
+  grant 5/10 mana per five seconds and up to 10/20 healing. Minor/Lesser/standard
+  Wizard Oil (20744/20746/20750, spells 25117/25119/25121) require 5/30/40
+  and grant up to 8/16/24 spell damage and healing. All last 30 minutes and
+  list five charges per bottle. The linked spell level (15) is not used.
+- All three icons can appear together and use the same main-hand staff/temp-enchant
+  check; any temporary enchant hides all three. No talent checks or automatic use.
+  In-game: carry all three types, equip an unenchanted staff, apply one manually
+  and confirm all three disappear, then confirm they return after it expires.
 
 ### Rogue weapon poison reminder
 
@@ -534,8 +569,8 @@ data sources, and test procedures belong here or beside the relevant code.
   of Shadow Protection to rank 3 (with a longer duration). Gift mappings
   are documented below. No remaining-duration or talent scaling comparison.
 - A lower verified rank no longer satisfies a self-cast reminder when a
-  higher rank is learned. No change to group requests, secure casts, the
-  Nature's Grasp cooldown check, or Thorns' Fire Shield suppression.
+  higher rank is learned. No change to group requests, secure casts, or
+  Thorns' Fire Shield suppression.
 - Mocks exercise rank upgrades and group equivalents for all supported
   ranked self-casts. The user confirmed the Mark upgrade works in Forever.
   Client verification for the others: keep a lower-rank buff, learn a higher
@@ -622,28 +657,6 @@ data sources, and test procedures belong here or beside the relevant code.
   icon, click with another unit targeted, and confirm hiding after casting and
   automatic return after two minutes without moving. Check mount/dismount and
   combat transitions; share /buffed status if it fails.
-
-### Druid Nature's Grasp reminder
-
-- Druid-only `grasp`: learned, missing aura, and off cooldown. Existing self-cast
-  secure button and combat/mount/death suppression apply; no combat cooldown reads.
-- Individually verified Forever spell endpoints
-  `https://nether.wowhead.com/forever/tooltip/spell/{ID}` for
-  16689/16810/16811/16812/16813/17329: Nature's Grasp, levels
-  10/18/28/38/48/58, one-minute cooldown, 45-second buff, one melee hit roots
-  the attacker, castable while shapeshifted. No other ranks inferred.
-- User verified out-of-combat `C_Spell.GetSpellCooldown("Nature's Grasp")`:
-  startTime=0, duration=0, isEnabled=true when ready; startTime=1949.686,
-  duration=60, isEnabled=true after casting. Only these fields are used.
-  Missing data fails closed. Status reports cooldown readiness cached in combat.
-- Event-driven refresh on SPELL_UPDATE_COOLDOWN (druids only); no polling.
-  Actual Forever event delivery at cooldown expiry remains unverified.
-- Mock coverage includes learning, cooldown/expiry/disabled/unavailable states,
-  all six aura IDs, name fallback, unknown-ID rejection, class isolation,
-  and combat scan suppression. In-game: `/reload`, click with another target,
-  confirm hiding after casting and automatic return at cooldown expiry without
-  moving. Test mount/death/combat transitions, and share status
-  if it fails.
 
 ### Druid Thorns reminder
 

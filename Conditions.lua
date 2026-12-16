@@ -11,8 +11,8 @@ function addon.FishingNeeded()
     return not enchanted
 end
 
--- Only the Staves subtype has been checked in Forever for this reminder.
-function addon.WeightstoneNeeded()
+-- Weightstones and oils use the same staff-only check.
+function addon.StaffEnchantNeeded()
     local itemInfo = C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant
     if not itemInfo or not GetInventoryItemID or not GetWeaponEnchantInfo then return nil end
     local id = GetInventoryItemID("player", 16)

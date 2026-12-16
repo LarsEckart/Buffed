@@ -196,9 +196,23 @@ addon.consumables = {
         { id = 1711, level = 20, name = "Scroll of Stamina II" },
         { id = 1180, level = 5, name = "Scroll of Stamina" },
     },
-    -- https://nether.wowhead.com/forever/tooltip/item/7965
+    -- https://nether.wowhead.com/forever/tooltip/item/{ID}
     weightstone = {
+        { id = 12643, level = 35, name = "Dense Weightstone" },
         { id = 7965, level = 25, name = "Solid Weightstone" },
+        { id = 3241, level = 15, name = "Heavy Weightstone" },
+        { id = 3240, level = 5, name = "Coarse Weightstone" },
+        { id = 3239, level = 1, name = "Rough Weightstone" }, -- No listed item level requirement.
+    },
+    -- https://nether.wowhead.com/forever/tooltip/item/{ID}
+    manaoil = {
+        { id = 20747, level = 40, name = "Lesser Mana Oil" },
+        { id = 20745, level = 20, name = "Minor Mana Oil" },
+    },
+    wizardoil = {
+        { id = 20750, level = 40, name = "Wizard Oil" },
+        { id = 20746, level = 30, name = "Lesser Wizard Oil" },
+        { id = 20744, level = 5, name = "Minor Wizard Oil" },
     },
     -- https://nether.wowhead.com/forever/tooltip/item/{ID}
     protection = {
