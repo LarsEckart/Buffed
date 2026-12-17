@@ -1,14 +1,21 @@
 local _, addon = ...
 
+local fishingPoles = {
+    [6256] = { id = 6256, name = "Fishing Pole" },
+    -- https://nether.wowhead.com/forever/tooltip/item/6365
+    [6365] = { id = 6365, name = "Strong Fishing Pole" },
+}
+
 -- Buffed.lua only calls these checks out of combat.
 function addon.FishingNeeded()
     -- User verified false without a lure, true with one (enchant ID 265).
     -- Any temporary main-hand enchant suppresses this reminder.
     if not GetInventoryItemID or not GetWeaponEnchantInfo then return nil end
-    if GetInventoryItemID("player", 16) ~= 6256 then return false end
+    local pole = fishingPoles[GetInventoryItemID("player", 16)]
+    if not pole then return false end
     local enchanted = GetWeaponEnchantInfo()
     if enchanted == nil then return nil end
-    return not enchanted
+    return enchanted == false, pole
 end
 
 -- Weightstones and oils use the same staff-only check.

@@ -375,10 +375,14 @@ data sources, and test procedures belong here or beside the relevant code.
 
 ### Fishing lure reminder
 
-- Shared, informational-only `fishing` reminder: exact main-hand item 6256
-  and GetWeaponEnchantInfo's first return false. Carried lures are optional:
-  show the selected lure icon if carried, otherwise item 6256's fishing-pole
-  icon (verified icon inv_fishingpole_02). Tooltip distinguishes both cases.
+- Shared, informational-only `fishing` reminder: main-hand item 6256 (Fishing
+  Pole) or 6365 (Strong Fishing Pole) and GetWeaponEnchantInfo's first return
+  false. Carried lures are optional: show the selected lure icon if carried,
+  otherwise the equipped pole's icon (both use inv_fishingpole_02). Tooltip
+  distinguishes both cases. Strong Fishing Pole was verified at
+  https://nether.wowhead.com/forever/tooltip/item/6365 (level 5, Fishing 10).
+  Mocks cover Strong Fishing Pole with a bauble, a temporary enchant, and no
+  carried lures; verify those cases in-game after `/reload`.
   No click action, skill check, automatic equipment swap, or combat reads.
   Any temporary main-hand enchant suppresses it; no enchant-ID mapping inferred.
 - User verified out of combat: false/nil/nil/nil without a lure;
@@ -399,8 +403,8 @@ data sources, and test procedures belong here or beside the relevant code.
   For further validation: equip 6256 with a lure in bags, apply it, let it expire without moving,
   swap to staff, remove lures, and check suppression.
   Report /buffed status if stale; do not assume expiry emits an event.
-- Mocks cover six lure IDs, optional ownership and pole-icon fallback, exact
-  pole, enchant applied/removed with and without carried lures,
+- Mocks cover six lure IDs, optional ownership and pole-icon fallback, supported
+  poles, enchant applied/removed with and without carried lures,
   no click action, and combat inventory/status scan and mutation guards.
 
 ### Weightstone, Mana Oil, and Wizard Oil reminders

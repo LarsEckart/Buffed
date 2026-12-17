@@ -362,7 +362,8 @@ local function Refresh()
     local groupPrefix, groupSlots = addon.GroupRoster()
     local partyMembers = hasPartyCasts and groupPrefix == "party" and groupSlots > 0 and {}
     RefreshWhisperRecipients(active, breathActive, groupPrefix, groupSlots)
-    cachedFishingNeeded = FishingNeeded()
+    local fishingPole
+    cachedFishingNeeded, fishingPole = FishingNeeded()
     cachedStaffEnchantNeeded = addon.StaffEnchantNeeded()
     RefreshPoison()
     -- User verified IsInInstance() returns true, "party" inside a Forever dungeon.
@@ -441,8 +442,8 @@ local function Refresh()
             button:ClearAllPoints()
             button:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", visible * 42, -4)
             button.noLure = buff.supplies and not item
-            button.displayName = buff.supplies and (item and item.name or "Fishing Pole") or button.displayName
-            button.icon:SetTexture(buff.supplies and not item and ItemTexture(6256, "Interface\\Icons\\INV_Fishingpole_02")
+            button.displayName = buff.supplies and (item or fishingPole).name or button.displayName
+            button.icon:SetTexture(button.noLure and ItemTexture(fishingPole.id, "Interface\\Icons\\INV_Fishingpole_02")
                 or draft and draft.icon or item and ItemTexture(item.id, buff.icon) or buff.icon or SpellTexture(buff.name) or 136243)
             button:Show()
             visible = visible + 1
@@ -529,8 +530,8 @@ local function Initialize()
                     .. ". Press Enter to send it.", 1, 1, 1)
             elseif buff.supplies then
                 GameTooltip:AddLine(self.noLure
-                    and "Fishing Pole equipped without a temporary enchant; no supported lure in bags. Remember your staff! This icon is not clickable."
-                    or "Fishing Pole equipped without a temporary enchant; lure in bags. Check its Fishing skill requirement. Remember your staff! This icon is not clickable.", 1, 1, 1)
+                    and "Fishing pole equipped without a temporary enchant; no supported lure in bags. Remember your staff! This icon is not clickable."
+                    or "Fishing pole equipped without a temporary enchant; lure in bags. Check its Fishing skill requirement. Remember your staff! This icon is not clickable.", 1, 1, 1)
             elseif buff.gear then
                 GameTooltip:AddLine("Breath timer active. Equip Hydrocane for 50% longer underwater breath. This icon is not clickable.", 1, 1, 1)
             elseif buff.staffEnchant then

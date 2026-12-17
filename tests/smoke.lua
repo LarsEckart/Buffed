@@ -669,6 +669,16 @@ enchanted = false
 bags[0] = { 6532 }
 event("BAG_UPDATE_DELAYED")
 assert(fishing.shown and not fishing.noLure and fishing.icon.SetTextureArgs[1] == 106532)
+mainHand, bags[0] = 6365, { 6529 }
+event("PLAYER_EQUIPMENT_CHANGED")
+assert(fishing.shown and not fishing.noLure and fishing.icon.SetTextureArgs[1] == 106529)
+enchanted = true
+event("UNIT_INVENTORY_CHANGED", "player")
+assert(not fishing.shown, "enchanted Strong Fishing Pole hides the reminder")
+enchanted, bags[0] = false, {}
+event("UNIT_INVENTORY_CHANGED", "player")
+assert(fishing.shown and fishing.noLure and fishing.displayName == "Strong Fishing Pole")
+assert(fishing.icon.SetTextureArgs[1] == 106365, "no lure uses the equipped pole icon")
 combat = true
 event("PLAYER_REGEN_DISABLED")
 before, previousScans = mutations, scans

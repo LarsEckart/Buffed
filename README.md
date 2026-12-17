@@ -87,8 +87,8 @@ base damage. Mages who know Arcane Intellect aren't prompted to use scrolls.
   (20+), **Wisdom** (14–19), or **Might** (4–13). Warriors and Rogues
   request Might instead of Wisdom. These are level estimates, not a check
   of the Paladin's learned spells.
-- **Fishing lure** — informational icon when Fishing Pole (6256) is equipped
-  without a temporary enchant. Shows a carried lure's icon, or the fishing-pole
+- **Fishing lure** — informational icon when a Fishing Pole or Strong Fishing
+  Pole is equipped without a temporary enchant. Shows a carried lure's icon, or the fishing-pole
   icon if you have no supported lures.
   Supports Shiny Bauble, Nightcrawlers, Bright Baubles, Aquadynamic Fish
   Attractor/Lens, and Flesh Eating Worm. Not clickable; Fishing skill is not
