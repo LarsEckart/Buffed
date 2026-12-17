@@ -79,10 +79,14 @@ base damage. Mages who know Arcane Intellect aren't prompted to use scrolls.
   one whisper per breath-bar episode, then press Enter to send it. Hidden in
   the gamepad UI.
 - **Group buff requests** — when missing Mark of the Wild, Arcane Intellect,
-  Power Word: Fortitude, or Blessing of Kings, look for a request icon if the
+  Power Word: Fortitude, or a Paladin blessing, look for a request icon if the
   right class is in your group. Click to draft “Please buff me with …” and
   press Enter to send. Each request can be drafted once until you leave the
   group. Equivalent group buffs count. Hidden in the gamepad UI.
+  Buffed uses the highest-level Paladin in your group to suggest **Kings**
+  (20+), **Wisdom** (14–19), or **Might** (4–13). Warriors and Rogues
+  request Might instead of Wisdom. These are level estimates, not a check
+  of the Paladin's learned spells.
 - **Fishing lure** — informational icon when Fishing Pole (6256) is equipped
   without a temporary enchant. Shows a carried lure's icon, or the fishing-pole
   icon if you have no supported lures.

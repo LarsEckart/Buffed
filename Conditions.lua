@@ -77,23 +77,26 @@ function addon.GroupRoster()
 end
 
 function addon.GroupBuffRecipients(prefix, slots, minimumLevels)
-    local recipients = {}
+    local recipients, paladinLevel = {}, 0
     local raid = prefix == "raid"
     for i = 1, slots do
         local unit = prefix .. i
         local _, class = UnitClass(unit)
-        if not (issecretvalue and issecretvalue(class)) and minimumLevels[class] and not recipients[class] then
+        if not (issecretvalue and issecretvalue(class)) and minimumLevels[class]
+            and (not recipients[class] or class == "PALADIN") then
             local isPlayer = raid and UnitIsUnit and UnitIsUnit(unit, "player")
             local level = UnitLevel(unit)
             if not (issecretvalue and (issecretvalue(isPlayer) or issecretvalue(level)))
                 and (not raid or isPlayer == false)
-                and type(level) == "number" and level >= minimumLevels[class] then
+                and type(level) == "number" and level >= minimumLevels[class]
+                and (class ~= "PALADIN" or level > paladinLevel) then
                 local name, realm = UnitFullName(unit)
                 if not (issecretvalue and (issecretvalue(name) or issecretvalue(realm))) and name and name ~= "" then
+                    if class == "PALADIN" then paladinLevel = level end
                     recipients[class] = realm and realm ~= "" and (name .. "-" .. realm) or name
                 end
             end
         end
     end
-    return recipients
+    return recipients, paladinLevel
 end

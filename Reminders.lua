@@ -81,7 +81,14 @@ addon.reminders = {
     -- https://nether.wowhead.com/forever/tooltip/spell/20217 and /spell/25898
     { key = "askkings", name = "Blessing of Kings", alternate = "Greater Blessing of Kings",
         auraIDs = { 20217, 25898 }, reminderOnly = true,
-        whisper = { class = "PALADIN", level = 20 }, icon = "Interface\\Icons\\spell_magic_magearmor" },
+        icon = "Interface\\Icons\\spell_magic_magearmor",
+        whisper = { class = "PALADIN", level = 4, kingsLevel = 20,
+            wisdom = { level = 14, name = "Blessing of Wisdom", alternate = "Greater Blessing of Wisdom",
+                auraIDs = { 19742, 19850, 19852, 19853, 19854, 25290, 25894, 25918 },
+                icon = "Interface\\Icons\\spell_holy_sealofwisdom" },
+            might = { name = "Blessing of Might", alternate = "Greater Blessing of Might",
+                auraIDs = { 19740, 19834, 19835, 19836, 19837, 19838, 25291, 25782, 25916 },
+                icon = "Interface\\Icons\\spell_holy_fistofjustice" } } },
 }
 
 -- Share aura IDs (including group variants) with the matching self-cast reminders.

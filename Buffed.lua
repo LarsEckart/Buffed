@@ -297,6 +297,15 @@ local function OpenChatForDraft()
     return (ChatFrameUtil and ChatFrameUtil.OpenChat) or ChatFrame_OpenChat
 end
 
+-- Kings is checked before the roster scan. Never suggest Might over active Wisdom.
+local function MissingLesserBlessing(active, request, level)
+    if class ~= "WARRIOR" and class ~= "ROGUE" then
+        if HasBuff(active, request.wisdom) then return end
+        if level >= request.wisdom.level then return request.wisdom end
+    end
+    if not HasBuff(active, request.might) then return request.might end
+end
+
 local function RefreshWhisperRecipients(active, breathActive, prefix, slots)
     if not breathActive then openedDrafts.waterbreathing = nil end
     if slots == 0 then
@@ -315,13 +324,19 @@ local function RefreshWhisperRecipients(active, breathActive, prefix, slots)
         end
     end
     if not next(levels) then return end
-    local recipients = addon.GroupBuffRecipients(prefix, slots, levels)
+    local recipients, paladinLevel = addon.GroupBuffRecipients(prefix, slots, levels)
     for _, buff in ipairs(eligible) do
         local request = buff.whisper
         if not recipients[request.class] then request = request.fallback end
         local recipient = request and recipients[request.class]
         if recipient then
-            whisperRecipients[buff.key] = { name = recipient, spell = request.spell or buff.name }
+            local choice = buff
+            if request.kingsLevel and paladinLevel < request.kingsLevel then
+                choice = MissingLesserBlessing(active, request, paladinLevel)
+            end
+            if choice then
+                whisperRecipients[buff.key] = { name = recipient, spell = request.spell or choice.name, icon = choice.icon }
+            end
         end
     end
 end
@@ -383,7 +398,12 @@ local function Refresh()
         elseif buff.racial then needed = true -- cooldown-ready reminder, no aura mapping assumed
         else needed = not HasBuff(active, buff, rank) end
         local recipientChanged
-        if buff.partyCast then
+        local draft = whisperRecipients[buff.key]
+        if buff.whisper then
+            local name, spell = draft and draft.name, draft and draft.spell
+            recipientChanged = button.draftName ~= name or button.draftSpell ~= spell
+            button.draftName, button.draftSpell = name, spell
+        elseif buff.partyCast then
             local unit, name
             if partyMembers and available and not needed then
                 unit, name = MissingPartyBuff(buff, groupSlots, partyMembers)
@@ -423,7 +443,7 @@ local function Refresh()
             button.noLure = buff.supplies and not item
             button.displayName = buff.supplies and (item and item.name or "Fishing Pole") or button.displayName
             button.icon:SetTexture(buff.supplies and not item and ItemTexture(6256, "Interface\\Icons\\INV_Fishingpole_02")
-                or item and ItemTexture(item.id, buff.icon) or buff.icon or SpellTexture(buff.name) or 136243)
+                or draft and draft.icon or item and ItemTexture(item.id, buff.icon) or buff.icon or SpellTexture(buff.name) or 136243)
             button:Show()
             visible = visible + 1
         else
@@ -636,7 +656,8 @@ local function HandleCommand(message)
                     or ready and ", cooldown ready" or ", cooldown not ready"
                 if CombatLocked() then cooldownState = cooldownState .. " (cached, not live)" end
             end
-            AddLine(buff.name .. (buff.whisper and " (request): " or ": ")
+            local draft = whisperRecipients[buff.key]
+            AddLine((draft and draft.spell or buff.name) .. (buff.whisper and " (request): " or ": ")
                 .. (available == nil and "availability/learned state unknown"
                     or (buff.supplies and (available and "lure in bags (skill not checked)" or "no supported lure in bags")
                         or (buff.item or buff.gear) and (available and "usable item in bags" or "no supported usable item")

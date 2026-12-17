@@ -481,8 +481,8 @@ data sources, and test procedures belong here or beside the relevant code.
 ### Group class buff requests
 
 - Drafts “Please buff me with <spell name>” for Mark of the Wild (Druid),
-  Arcane Intellect (Mage), Power Word: Fortitude (Priest), and Blessing of Kings
-  (Paladin). Water Breathing uses the same text and retains its separate dive
+  Arcane Intellect (Mage), Power Word: Fortitude (Priest), and one Paladin
+  blessing. Water Breathing uses the same text and retains its separate dive
   limit. Each class request can open once until a refresh sees the player solo.
 - Reverified the existing rank/alternate lists on the Forever spell tooltip
   endpoints. The three self-cast spells' first ranks all list level 1; requests
@@ -490,6 +490,15 @@ data sources, and test procedures belong here or beside the relevant code.
   New Forever sources: https://nether.wowhead.com/forever/tooltip/spell/20217
   and https://nether.wowhead.com/forever/tooltip/spell/25898. Kings (level 20)
   and Greater Kings (level 60) both list +10% stats for one hour.
+- Paladin fallback spec: reuse the existing roster scan and single draft limit.
+  Prefer Kings (20+), then Wisdom (14+, except Warriors/Rogues), then Might
+  (4+). Use the best eligible Paladin across the group. Match the icon, tooltip
+  and whisper to the choice. Never request a lower priority blessing when a
+  preferred one is active. No extra icons, settings or automatic sending.
+  Verified https://nether.wowhead.com/forever/tooltip/spell/{ID}: Might
+  19740/19834–19838/25291 and Greater 25782/25916 grant melee attack power;
+  Wisdom 19742/19850/19852–19854/25290 and Greater 25894/25918 restore mana
+  every five seconds. Both last one hour; one blessing per Paladin.
 - Matches by group class and minimum level, not other players' learned spells,
   talents, range, or reagents. Never sends automatically, reads group data in
   combat, or polls. In-game: group with each class, confirm the matching draft,

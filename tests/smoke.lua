@@ -557,10 +557,49 @@ do
     local fortitude = assert(draftButton("spell_holy_wordfortitude"))
     assert(mark.shown and intellect.shown and fortitude.shown and not button.shown)
     assert(not draftButton("spell_magic_magearmor"), "level 19 cannot offer Kings")
-    roster.party4[4] = 20
+    local blessing = assert(draftButton("spell_holy_sealofwisdom"))
+    assert(blessing.shown)
+    for _, case in ipairs({
+        { 14, "Wisdom", "spell_holy_sealofwisdom", 19742, 25918 },
+        { 13, "Might", "spell_holy_fistofjustice", 19834, 25782 },
+        { 4, "Might", "spell_holy_fistofjustice", 19740, 25916 },
+    }) do
+        roster.party4[4] = case[1]
+        event("GROUP_ROSTER_UPDATE")
+        assert(draftButton(case[3]) == blessing and blessing.shown)
+        for _, id in ipairs({ case[4], case[5] }) do
+            active = { { name = "Blessing", spellId = id } }
+            event("UNIT_AURA", "player")
+            assert(not blessing.shown)
+        end
+        active = {}
+        event("UNIT_AURA", "player")
+        blessing.OnClick(blessing)
+        assert(draft == "/w Paladin Please buff me with Blessing of " .. case[2] and not blessing.shown)
+        roster.party4[4] = 20
+        event("GROUP_ROSTER_UPDATE")
+        assert(not blessing.shown, "all blessings share one draft per group")
+        count = 0
+        event("GROUP_ROSTER_UPDATE")
+        count = 5
+    end
+    roster.party4[4] = 3
+    event("GROUP_ROSTER_UPDATE")
+    assert(not blessing.shown)
+    roster.party4[4] = 14
+    event("GROUP_ROSTER_UPDATE")
+    local druidMember = roster.party1
+    roster.party1 = { "Higher", "", "PALADIN", 20 }
+    blessing.OnClick(blessing)
+    assert(drafts == 5 and draftButton("spell_magic_magearmor") == blessing,
+        "changing blessing or recipient must not open a stale draft")
+    roster.party1, roster.party4 = roster.party4, roster.party1
+    event("GROUP_ROSTER_UPDATE")
+    assert(draftButton("spell_magic_magearmor") == blessing, "prefer Kings even when lower Paladin comes first")
+    roster.party1, roster.party4 = druidMember, { "Paladin", "", "PALADIN", 20 }
     event("GROUP_ROSTER_UPDATE")
     local kings = assert(draftButton("spell_magic_magearmor"))
-    assert(kings.shown and drafts == 2, "refresh must not open a draft")
+    assert(kings.shown and drafts == 5, "refresh must not open a draft")
 
     active = {
         { name = "Gift of the Wild", spellId = 21849 },
@@ -583,7 +622,7 @@ do
         assert(draft == request[2] and not request[1].shown)
     end
     event("GROUP_ROSTER_UPDATE")
-    assert(drafts == 6 and not mark.shown and not intellect.shown and not fortitude.shown and not kings.shown)
+    assert(drafts == 9 and not mark.shown and not intellect.shown and not fortitude.shown and not kings.shown)
     count = 0
     event("GROUP_ROSTER_UPDATE")
     count = 5
@@ -1498,6 +1537,27 @@ for _, classToken in ipairs({ "PRIEST", "DRUID", "WARRIOR", "MAGE", "ROGUE",
     function UnitClass() return classToken, classToken end
     loadAddon()
     event("PLAYER_ENTERING_WORLD")
+    if classToken == "WARRIOR" or classToken == "ROGUE" or classToken == "WARLOCK" then
+        local getClass, getLevel = UnitClass, UnitLevel
+        function UnitClass(unit)
+            if unit == "party1" then return "Paladin", "PALADIN" end
+            return getClass()
+        end
+        function UnitLevel(unit) return unit == "party1" and 19 or getLevel() end
+        function GetNumGroupMembers() return 2 end
+        function IsInRaid() return false end
+        function UnitFullName() return "Helper", "" end
+        local message
+        ChatFrameUtil = { OpenChat = function(text) message = text end }
+        event("GROUP_ROSTER_UPDATE")
+        for _, frame in ipairs(frames) do
+            if frame.OnClick and frame.shown and frame.draftName == "Helper" then frame.OnClick(frame) end
+        end
+        local expected = classToken == "WARLOCK" and "Wisdom" or "Might"
+        assert(message == "/w Helper Please buff me with Blessing of " .. expected, classToken)
+        UnitClass, UnitLevel = getClass, getLevel
+        GetNumGroupMembers, IsInRaid, UnitFullName, ChatFrameUtil = nil, nil, nil, nil
+    end
     local itemButtons, spellButtons, sharedCamp = {}, {}, nil
     local frostArmor, arcaneIntellect
     for _, frame in ipairs(frames) do
