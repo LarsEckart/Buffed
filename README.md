@@ -38,8 +38,8 @@ missing the buff, without changing your target. Any rank or group equivalent
 counts for teammates. Hover to see who will receive it. This works out of
 combat in parties, not raids; Buffed doesn't check spell range.
 
-**Frost Armor**, **Inner Fire**, **Shadowguard**, and **Thorns** remain
-self-only reminders. Thorns hides when Fire Shield deals at least as much
+**Demon Skin** (Warlock), **Frost Armor**, **Inner Fire**, **Shadowguard**,
+and **Thorns** are self-only reminders. Thorns hides when Fire Shield deals at least as much
 damage as your Thorns; if its tooltip can't be read, Buffed uses Fire Shield's
 base damage. Mages who know Arcane Intellect aren't prompted to use scrolls.
 

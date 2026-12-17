@@ -722,6 +722,16 @@ data sources, and test procedures belong here or beside the relevant code.
   Verify Prayer also hides the reminder. If not, share an out-of-combat
   `/buffed status`.
 
+### Warlock Demon Skin reminder
+
+- Use the ranked self-cast path for Warlocks out of combat. Show when
+  learned and missing or weaker than the learned rank. No party casts
+  or Demon Armor handling.
+- Verified https://nether.wowhead.com/forever/tooltip/spell/{ID}: 687/696
+  require level 1/10, grant 40/120 armor and 3/5 health per 5 seconds
+  for 30 minutes. Test after /reload: remove Demon Skin, click to cast
+  on yourself and confirm the icon hides.
+
 ### Mage Frost Armor reminder
 
 - `frostarmor` is mage-only and uses the existing learned-spell, self-cast,

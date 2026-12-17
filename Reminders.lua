@@ -22,6 +22,7 @@ addon.reminders = {
     -- Fire Shield base damage by aura ID, verified at the same Forever endpoint.
     { key = "thorns", ranked = true, class = "DRUID", name = "Thorns", auraIDs = { 467, 782, 1075, 8914, 9756, 9910 },
         fireShieldDamage = { [2947] = 5, [8316] = 7, [8317] = 9, [11770] = 11, [11771] = 13 } },
+    { key = "demonskin", ranked = true, class = "WARLOCK", name = "Demon Skin", auraIDs = { 687, 696 } },
     { key = "frostarmor", ranked = true, class = "MAGE", name = "Frost Armor", auraIDs = { 168, 7300, 7301 } },
     { key = "arcaneintellect", ranked = true, partyCast = true, class = "MAGE", name = "Arcane Intellect", alternate = "Arcane Brilliance",
         auraIDs = { 1459, 1460, 1461, 10156, 10157, 23028 }, equivalentRanks = { [23028] = 5 } },

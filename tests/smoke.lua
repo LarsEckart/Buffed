@@ -103,7 +103,7 @@ C_Container = {
 C_Item = { GetItemIconByID = function(id) return id + 100000 end }
 local spellIDs = {
     ["Power Word: Fortitude"] = 1243, ["Inner Fire"] = 588, ["Shadowguard"] = 18137,
-    ["Divine Spirit"] = 14752, ["Shadow Protection"] = 976, ["Frost Armor"] = 168,
+    ["Divine Spirit"] = 14752, ["Shadow Protection"] = 976, ["Frost Armor"] = 168, ["Demon Skin"] = 687,
     ["Arcane Intellect"] = 1459,
 }
 Enum = { SpellBookSpellBank = { Player = 0 } }
@@ -1511,6 +1511,7 @@ for _, classToken in ipairs({ "PRIEST", "DRUID", "WARRIOR", "MAGE", "ROGUE",
             if frame.spell == "Frost Armor" then frostArmor = frame end
             if frame.spell == "Arcane Intellect" then arcaneIntellect = frame end
             assert(frame.spell == "Skysight" or (classToken == "DRUID" and druidSpell)
+                or (classToken == "WARLOCK" and frame.spell == "Demon Skin")
                 or (classToken == "MAGE" and mageSpell)
                 or (classToken == "PRIEST" and not druidSpell and not mageSpell), "class spell leaked")
         elseif frame.icon and frame.icon.SetTextureArgs
@@ -1520,7 +1521,7 @@ for _, classToken in ipairs({ "PRIEST", "DRUID", "WARRIOR", "MAGE", "ROGUE",
     end
     assert(#itemButtons == 6 and sharedCamp and sharedCamp.shown)
     assert(#spellButtons == (classToken == "PRIEST" and 6 or classToken == "DRUID" and 3
-        or classToken == "MAGE" and 3 or 1))
+        or classToken == "MAGE" and 3 or classToken == "WARLOCK" and 2 or 1))
     if classToken == "MAGE" then
         level = 1
         assert(frostArmor and not frostArmor.shown, "unlearned Frost Armor must hide")
@@ -1653,6 +1654,7 @@ do
     cooldownInfo.startTime, cooldownInfo.duration, cooldownInfo.isEnabled = 0, 0, true
     for _, entry in ipairs({
         { "MAGE", "Arcane Intellect", 10156, 10157, 23028 },
+        { "WARLOCK", "Demon Skin", 687, 696 },
         { "MAGE", "Frost Armor", 7300, 7301 },
         { "PRIEST", "Power Word: Fortitude", 10937, 10938, 21564, 21562 },
         { "PRIEST", "Divine Spirit", 14819, 27841, 27681 },
