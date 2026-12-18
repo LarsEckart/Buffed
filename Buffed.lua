@@ -6,7 +6,7 @@ local FishingNeeded, HydrocaneNeeded = addon.FishingNeeded, addon.HydrocaneNeede
 local buffs = {}
 local hasPartyCasts
 for _, buff in ipairs(addon.reminders) do
-    if not buff.class or buff.class == class or buff.secondClass == class then
+    if (not buff.class or buff.class == class) and (not buff.classes or buff.classes[class]) then
         buffs[#buffs + 1] = buff
         hasPartyCasts = hasPartyCasts or buff.partyCast
     end
@@ -319,15 +319,24 @@ local function RefreshWhisperRecipients(active, breathActive, prefix, slots)
     local levels, eligible = {}, {}
     for _, buff in ipairs(buffs) do
         local request = buff.whisper
-        if request and not openedDrafts[buff.key] and (not request.breath or breathActive) and not HasBuff(active, buff) then
-            levels[request.class] = request.level
-            if request.fallback then levels[request.fallback.class] = request.fallback.level end
-            eligible[#eligible + 1] = buff
+        if request and (not request.breath or breathActive) and not HasBuff(active, buff) then
+            local instead
+            if request.kingsLevel then
+                if HasBuff(active, request.might) then instead = "Might"
+                elseif HasBuff(active, request.wisdom) then instead = "Wisdom" end
+            end
+            local limit = instead and "blessingCorrection" or buff.key
+            if not openedDrafts[limit] then
+                levels[request.class] = request.level
+                if request.fallback then levels[request.fallback.class] = request.fallback.level end
+                eligible[#eligible + 1] = { buff = buff, limit = limit, instead = instead }
+            end
         end
     end
     if not next(levels) then return end
     local recipients, paladinLevel = addon.GroupBuffRecipients(prefix, slots, levels)
-    for _, buff in ipairs(eligible) do
+    for _, candidate in ipairs(eligible) do
+        local buff = candidate.buff
         local request = buff.whisper
         if not recipients[request.class] then request = request.fallback end
         local recipient = request and recipients[request.class]
@@ -337,7 +346,8 @@ local function RefreshWhisperRecipients(active, breathActive, prefix, slots)
                 choice = MissingLesserBlessing(active, request, paladinLevel)
             end
             if choice then
-                whisperRecipients[buff.key] = { name = recipient, spell = request.spell or choice.name, icon = choice.icon }
+                whisperRecipients[buff.key] = { name = recipient, spell = request.spell or choice.name,
+                    icon = choice.icon, limit = candidate.limit, instead = candidate.instead }
             end
         end
     end
@@ -404,7 +414,9 @@ local function Refresh()
         local draft = whisperRecipients[buff.key]
         if buff.whisper then
             local name, spell = draft and draft.name, draft and draft.spell
-            recipientChanged = button.draftName ~= name or button.draftSpell ~= spell
+            local instead = draft and draft.instead
+            recipientChanged = button.draftName ~= name or button.draftSpell ~= spell or button.instead ~= instead
+            button.instead = instead
             button.draftName, button.draftSpell = name, spell
         elseif buff.partyCast then
             local unit, name
@@ -499,9 +511,13 @@ local function Initialize()
                     Refresh() -- Revalidate the aura, roster and any breath requirement.
                     local current = whisperRecipients[buff.key]
                     local open = OpenChatForDraft()
-                    if not draft or not current or draft.name ~= current.name or draft.spell ~= current.spell or not open then return end
-                    if open("/w " .. draft.name .. " Please buff me with " .. draft.spell) == false then return end
-                    openedDrafts[buff.key] = true
+                    if not draft or not current or draft.name ~= current.name or draft.spell ~= current.spell
+                        or draft.instead ~= current.instead or not open then return end
+                    local message = draft.instead
+                        and ("Could I get " .. draft.spell .. " instead of " .. draft.instead .. ", please?")
+                        or ("Please buff me with " .. draft.spell)
+                    if open("/w " .. draft.name .. " " .. message) == false then return end
+                    openedDrafts[draft.limit] = true
                     Refresh()
                 end)
             end)
@@ -526,7 +542,9 @@ local function Initialize()
         button:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             local draft = whisperRecipients[buff.key]
-            GameTooltip:SetText(buff.whisper and ("Ask for " .. (draft and draft.spell or buff.name)) or (self.displayName or buff.name))
+            local replacement = draft and draft.instead and (" instead of " .. draft.instead) or ""
+            GameTooltip:SetText(buff.whisper and ("Ask for " .. (draft and draft.spell or buff.name) .. replacement)
+                or (self.displayName or buff.name))
             if buff.whisper then
                 GameTooltip:AddLine("Click to draft a whisper to " .. (draft and draft.name or "a group member")
                     .. ". Press Enter to send it.", 1, 1, 1)

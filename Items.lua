@@ -176,6 +176,12 @@ addon.consumables = {
     -- https://www.wowhead.com/forever/item=2290
     -- https://www.wowhead.com/forever/item=4419
     -- https://www.wowhead.com/forever/item=10308
+    spiritScroll = {
+        { id = 10306, level = 45, name = "Scroll of Spirit IV" },
+        { id = 4424, level = 30, name = "Scroll of Spirit III" },
+        { id = 1712, level = 15, name = "Scroll of Spirit II" },
+        { id = 1181, level = 1, name = "Scroll of Spirit" },
+    },
     wisdom = {
         { id = 3383, level = 10, name = "Elixir of Wisdom" },
     },

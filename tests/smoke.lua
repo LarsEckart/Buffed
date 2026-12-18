@@ -1547,13 +1547,13 @@ for _, classToken in ipairs({ "PRIEST", "DRUID", "WARRIOR", "MAGE", "ROGUE",
     function UnitClass() return classToken, classToken end
     loadAddon()
     event("PLAYER_ENTERING_WORLD")
-    if classToken == "WARRIOR" or classToken == "ROGUE" or classToken == "WARLOCK" then
+    if classToken == "WARRIOR" or classToken == "ROGUE" or classToken == "WARLOCK" or classToken == "MAGE" then
         local getClass, getLevel = UnitClass, UnitLevel
         function UnitClass(unit)
             if unit == "party1" then return "Paladin", "PALADIN" end
             return getClass()
         end
-        function UnitLevel(unit) return unit == "party1" and 19 or getLevel() end
+        function UnitLevel(unit) return unit == "party1" and (classToken == "MAGE" and 15 or 19) or getLevel() end
         function GetNumGroupMembers() return 2 end
         function IsInRaid() return false end
         function UnitFullName() return "Helper", "" end
@@ -1563,8 +1563,30 @@ for _, classToken in ipairs({ "PRIEST", "DRUID", "WARRIOR", "MAGE", "ROGUE",
         for _, frame in ipairs(frames) do
             if frame.OnClick and frame.shown and frame.draftName == "Helper" then frame.OnClick(frame) end
         end
-        local expected = classToken == "WARLOCK" and "Wisdom" or "Might"
+        local expected = (classToken == "WARLOCK" or classToken == "MAGE") and "Wisdom" or "Might"
         assert(message == "/w Helper Please buff me with Blessing of " .. expected, classToken)
+        if classToken == "MAGE" then
+            message = nil
+            active = { { name = "Blessing of Might", spellId = 19740 } }
+            event("UNIT_AURA", "player")
+            local correction
+            for _, frame in ipairs(frames) do
+                if frame.draftName == "Helper" then correction = frame end
+            end
+            assert(correction and correction.shown and correction.instead == "Might" and not message)
+            active = { { name = "Blessing of Wisdom", spellId = 19742 } }
+            correction.OnClick(correction)
+            assert(not message and not correction.shown, "recheck the blessing before drafting")
+            active = { { name = "Blessing of Might", spellId = 19740 } }
+            event("UNIT_AURA", "player")
+            correction.OnClick(correction)
+            assert(message == "/w Helper Could I get Blessing of Wisdom instead of Might, please?")
+            event("UNIT_AURA", "player")
+            assert(not correction.shown, "only one correction per group")
+            active = {}
+            event("UNIT_AURA", "player")
+            assert(not correction.shown, "normal request remains capped")
+        end
         UnitClass, UnitLevel = getClass, getLevel
         GetNumGroupMembers, IsInRaid, UnitFullName, ChatFrameUtil = nil, nil, nil, nil
     end
@@ -1630,7 +1652,24 @@ for _, classToken in ipairs({ "PRIEST", "DRUID", "WARRIOR", "MAGE", "ROGUE",
         end
     end
     local usesWisdom = classToken == "MAGE" or classToken == "WARLOCK"
-    assert(#itemButtons == (usesWisdom and 7 or 6) and sharedCamp and sharedCamp.shown)
+    local usesSpirit = usesWisdom or classToken == "PRIEST"
+    assert(#itemButtons == 6 + (usesWisdom and 1 or 0) + (usesSpirit and 1 or 0))
+    assert(sharedCamp and sharedCamp.shown)
+    if usesSpirit then
+        checkScrollRanks("Spirit", {
+            { id = 1181, level = 1, aura = 8112 }, { id = 1712, level = 15, aura = 8113 },
+            { id = 4424, level = 30, aura = 8114 }, { id = 10306, level = 45, aura = 12177 },
+        })
+        bags[0] = { 1181 }
+        event("BAG_UPDATE_DELAYED")
+        for _, id in ipairs({ 14752, 14818, 14819, 27841, 27681 }) do
+            active = { { spellId = id, name = "Test" } }
+            event("UNIT_AURA", "player")
+            for _, button in ipairs(itemButtons) do assert(not button.shown) end
+        end
+        active, bags[0] = {}, {}
+        event("BAG_UPDATE_DELAYED")
+    end
     if usesWisdom then
         level, bags[0] = 9, { 3383 }
         event("BAG_UPDATE_DELAYED")
@@ -1675,17 +1714,19 @@ for _, classToken in ipairs({ "PRIEST", "DRUID", "WARRIOR", "MAGE", "ROGUE",
         assert(frostArmor.shown)
         level = 60
     end
-    bags[0] = { 2681, 955, 211527, 3012, 3013, 1180, 3383 }
+    bags[0] = { 2681, 955, 211527, 3012, 3013, 1180, 3383, 1181 }
     event("BAG_UPDATE_DELAYED")
     local selected = {}
     for _, button in ipairs(itemButtons) do
         assert(button.shown and button.unit == "player")
         selected[button.item] = true
     end
+    assert(not not selected["item:1181"] == usesSpirit)
     assert(not not selected["item:3383"] == usesWisdom)
     assert(selected["item:2681"] and selected["item:955"] and selected["item:211527"]
         and selected["item:3012"] and selected["item:3013"] and selected["item:1180"])
     active = { { name = "Well Fed XP Boost", spellId = 1243969 },
+        { name = "Spirit", spellId = 8112 },
         { name = "Lesser Intellect", spellId = 3166 },
         { name = "Intellect", spellId = 8096 },
         { name = "Agility", spellId = 8115 },

@@ -60,6 +60,9 @@ base damage. Mages who know Arcane Intellect aren't prompted to use scrolls.
   Selects the carried food/drink with the highest level
   requirement you meet; equal-level ties use a fixed order, not stat bonuses.
   Recognized XP-bearing Well Fed variants count even when they also grant stats.
+- **Scroll of Spirit** — Mages, Warlocks, and Priests can click to use the
+  highest usable rank in their bags (I–IV). Hidden while Spirit, Divine
+  Spirit, or Prayer of Spirit is active.
 - **Elixir of Wisdom** — Mages and Warlocks level 10+ can click to drink
   a carried elixir. Hidden during Lesser Intellect, Arcane Intellect (any
   rank), or Arcane Brilliance.
@@ -89,7 +92,10 @@ base damage. Mages who know Arcane Intellect aren't prompted to use scrolls.
   Buffed uses the highest-level Paladin in your group to suggest **Kings**
   (20+), **Wisdom** (14–19), or **Might** (4–13). Warriors and Rogues
   request Might instead of Wisdom. These are level estimates, not a check
-  of the Paladin's learned spells.
+  of the Paladin's learned spells. If you have Might or Wisdom but need a
+  different blessing, the same icon offers one correction per group, even
+  after a normal request. It addresses the highest-level Paladin, who may
+  not be the original caster.
 - **Fishing lure** — informational icon when a Fishing Pole or Strong Fishing
   Pole is equipped without a temporary enchant. Shows a carried lure's icon, or the fishing-pole
   icon if you have no supported lures.

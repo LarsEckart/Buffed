@@ -407,6 +407,19 @@ data sources, and test procedures belong here or beside the relevant code.
   poles, enchant applied/removed with and without carried lures,
   no click action, and combat inventory/status scan and mutation guards.
 
+### Scroll of Spirit spec
+
+Mage, Warlock and Priest only. Reuse event-driven bag selection and secure
+self-use for the highest eligible carried rank. Hide during any Spirit scroll,
+Divine Spirit or Prayer of Spirit aura. No automatic use, party targeting,
+or change to Priest spell reminders.
+Verified https://nether.wowhead.com/forever/tooltip/item/{ID} and linked
+https://nether.wowhead.com/forever/tooltip/spell/{ID}: 1181/1712/4424/10306
+link to 8112/8113/8114/12177 (+3/7/11/15 Spirit for 30 minutes). Use item
+requirements (none listed/15/30/45), not linked spell levels. Rechecked
+14752/14818/14819/27841 and 27681. In game verify rank I below 10,
+self-use with another unit targeted, and hiding after application.
+
 ### Elixir of Wisdom spec
 
 Mage and Warlock only. Reuse the carried-item selector, secure item button,
@@ -512,6 +525,17 @@ application and expiry. No inference about how a scroll was obtained.
   before Enter, no repeat if the other class joins during the same dive, and
   that the next breath episode can offer a draft again. Share /buffed status
   if stale.
+
+### Blessing correction spec
+
+Reuse the blessing icon and highest-level eligible Paladin selection. If
+Might or Wisdom is active but the preferred blessing is missing, offer one
+editable correction draft per group independent of the normal request.
+Show the replacement in the tooltip and revalidate it on click. Reset both
+limits on seeing the player solo. No auto-send, new aura APIs, caster
+identification, or changes to level/class priorities. Reverified Kings,
+Wisdom and Might ranks below on Wowhead Forever. Test a level 15 Paladin
+giving a Mage Might after a normal request, then replacing it with Wisdom.
 
 ### Group class buff requests
 
