@@ -91,6 +91,8 @@ SlashCmdList = {}
 function UnitClass() return "Priest", "PRIEST" end
 function UnitLevel() return level end
 function UnitIsDeadOrGhost() return dead end
+local offline = {}
+function UnitIsConnected(unit) return not offline[unit] end
 function IsMounted() return mounted end
 function InCombatLockdown() return combat end
 function RegisterStateDriver(_, state, condition)
@@ -1469,8 +1471,15 @@ do
     learned["Mark of the Wild"] = false
     event("SPELLS_CHANGED")
     assert(not mark.shown and partyReads == 0, "unlearned party Mark must not scan")
+    offline.party1, offline.party2 = true, true
     learned["Mark of the Wild"] = true
     event("SPELLS_CHANGED")
+    assert(not mark.shown and partyReads == 0, "offline teammates must not trigger Mark or aura scans")
+    offline.party2 = nil
+    event("UNIT_CONNECTION", "party2")
+    assert(mark.shown and mark.unit == "party2")
+    offline.party1 = nil
+    event("UNIT_CONNECTION", "party1")
     assert(mark.shown and mark.unit == "party1" and mark.spell == "Mark of the Wild")
     mark:OnEnter()
     assert(tooltip == "Click to cast on Shaman.")

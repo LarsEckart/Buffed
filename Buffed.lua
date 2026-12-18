@@ -237,7 +237,8 @@ local function MissingPartyBuff(buff, slots, partyMembers)
         local member = partyMembers[i]
         if member == nil then
             local unit = "party" .. i
-            local name = UnitFullName(unit)
+            local connected = UnitIsConnected(unit)
+            local name = not (issecretvalue and issecretvalue(connected)) and connected and UnitFullName(unit)
             member = false
             if not (issecretvalue and issecretvalue(name)) and name and name ~= "" then
                 -- Unknown is not evidence that the buff is missing.
@@ -754,6 +755,7 @@ events:RegisterEvent("MIRROR_TIMER_STOP")
 events:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
 events:RegisterEvent("UNIT_INVENTORY_CHANGED")
 events:RegisterEvent("GROUP_ROSTER_UPDATE")
+events:RegisterEvent("UNIT_CONNECTION")
 local function HandleEvent(_, event, unit)
     if event == "PLAYER_REGEN_DISABLED" then combatEventActive = true
     elseif event == "PLAYER_REGEN_ENABLED" then combatEventActive = false end
@@ -764,7 +766,7 @@ local function HandleEvent(_, event, unit)
     -- Spell/bag/aura events can arrive before the player enters the world.
     -- If world entry occurs in combat, initialization waits until combat ends.
     if not enteredWorld then return end
-    if event == "UNIT_AURA" then
+    if event == "UNIT_AURA" or event == "UNIT_CONNECTION" then
         -- Avoid inspecting restricted event payloads as well as the aura APIs.
         if CombatLocked() or (issecretvalue and issecretvalue(unit)) then return end
         if unit ~= "player" and not (hasPartyCasts and type(unit) == "string" and unit:match("^party[1-4]$")) then

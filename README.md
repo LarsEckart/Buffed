@@ -33,7 +33,7 @@ active buff. An equal or stronger group version still counts.
 **Party buffs** work for **Mark of the Wild** (Druid), **Arcane Intellect**
 (Mage), and **Power Word: Fortitude**, **Divine Spirit**, and **Shadow Protection**
 (Priest). Each spell has one icon and prioritizes your own buff, including rank
-upgrades. When yours is covered, the icon casts on the first party member
+upgrades. When yours is covered, the icon casts on the first online party member
 missing the buff, without changing your target. Any rank or group equivalent
 counts for teammates. Hover to see who will receive it. This works out of
 combat in parties, not raids; Buffed doesn't check spell range.
