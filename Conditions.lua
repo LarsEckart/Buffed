@@ -18,18 +18,18 @@ function addon.FishingNeeded()
     return enchanted == false, pole
 end
 
--- Weightstones and oils use the same staff-only check.
-function addon.StaffEnchantNeeded()
+-- Return the unenchanted weapon subtype, false if not needed, nil if unknown.
+function addon.UnenchantedWeapon()
     local itemInfo = C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant
     if not itemInfo or not GetInventoryItemID or not GetWeaponEnchantInfo then return nil end
     local id = GetInventoryItemID("player", 16)
     if not id then return false end
     local _, itemType, subtype = itemInfo(id)
     if not itemType or not subtype then return nil end
-    if itemType:lower() ~= "weapon" or subtype:lower() ~= "staves" then return false end
+    if itemType:lower() ~= "weapon" then return false end
     local enchanted = GetWeaponEnchantInfo()
     if enchanted == nil then return nil end
-    return enchanted == false
+    return enchanted == false and subtype:lower() or false
 end
 
 -- Any existing temporary enchant is left untouched, regardless of its ID.

@@ -9,7 +9,7 @@ and extract its `Buffed` folder into `Interface/AddOns`. Enable it in the AddOns
 list, then log in or `/reload`. Missing buffs appear near the center of your screen.
 Click a spell or item icon to buff yourself, even with another unit targeted.
 The party-capable spell icons described below can also buff a teammate.
-Camp Benefits, world buffs, Hydrocane, Fishing lure, Weightstone, Mana Oil, and Wizard Oil are not clickable.
+Camp Benefits, world buffs, Hydrocane, Fishing lure, Weightstone, Mana Oil, Wizard Oil, and Mage imbue scrolls are not clickable.
 
 ## Reminders
 
@@ -60,6 +60,9 @@ base damage. Mages who know Arcane Intellect aren't prompted to use scrolls.
   Selects the carried food/drink with the highest level
   requirement you meet; equal-level ties use a fixed order, not stat bonuses.
   Recognized XP-bearing Well Fed variants count even when they also grant stats.
+- **Elixir of Wisdom** — Mages and Warlocks level 10+ can click to drink
+  a carried elixir. Hidden during Lesser Intellect, Arcane Intellect (any
+  rank), or Arcane Brilliance.
 - **Scroll of Intellect** — uses your highest usable rank (I–IV); hidden when
   you already have Intellect or Arcane Brilliance.
 - **Scroll of Agility** — uses the highest usable rank (I–IV) in your bags.
@@ -93,6 +96,9 @@ base damage. Mages who know Arcane Intellect aren't prompted to use scrolls.
   Supports Shiny Bauble, Nightcrawlers, Bright Baubles, Aquadynamic Fish
   Attractor/Lens, and Flesh Eating Worm. Not clickable; Fishing skill is not
   checked. A handy reminder to switch back to your staff!
+- **Mage imbue scrolls** — shows one carried scroll for an unenchanted
+  main-hand staff, dagger, or one-handed sword. Picks the highest required
+  level you can use, not a preferred spell school. Apply it from your bags.
 - **Weightstone** — shows the strongest carried stone your level allows when
   your main-hand staff has no temporary enchant. Supports Rough, Coarse,
   Heavy, Solid, and Dense.

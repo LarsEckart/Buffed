@@ -407,6 +407,37 @@ data sources, and test procedures belong here or beside the relevant code.
   poles, enchant applied/removed with and without carried lures,
   no click action, and combat inventory/status scan and mutation guards.
 
+### Elixir of Wisdom spec
+
+Mage and Warlock only. Reuse the carried-item selector, secure item button,
+and aura events. At level 10+ offer a click to drink unless Lesser Intellect,
+any Arcane Intellect rank or Arcane Brilliance is active. No strength comparisons
+(even rank 1 suppresses by request), automatic use or changes to scrolls.
+Verified https://nether.wowhead.com/forever/tooltip/item/3383 and
+https://nether.wowhead.com/forever/tooltip/spell/3166: Lesser Intellect,
++3 Intellect for one hour. Rechecked /spell/{1459,1460,1461,10156,10157,23028}.
+Stacking reference: https://www.wowhead.com/forever/guide/consumables-elixirs-stacking-overview-guide
+In-game: verify click, applied aura ID, and suppression on both classes.
+
+### Mage imbue scroll spec
+
+Show one informational icon for a Mage carrying a level-eligible scroll for
+the unenchanted main hand. Reuse bag, equipment and inventory events, item
+selection (highest required level, list order for ties), and the staff check's
+out-of-combat weapon/enchant read. No overwriting, auto-use, off-hand checks,
+school preference, polling, or change to staff-only oils and stones.
+
+Verified Mage restriction, required item levels, weapon types and one-hour
+effects at https://nether.wowhead.com/forever/tooltip/item/{ID} and linked
+https://nether.wowhead.com/forever/tooltip/spell/{ID} (item -> use spell):
+274947 -> 1295720, 275067 -> 1296225, 277485 -> 1302283, 277486 -> 1302217,
+277487 -> 1302219, 277488 -> 1302284, 277489 -> 1302227, 277494 -> 1302306,
+277495 -> 1302307, 277496 -> 1302305, 277497 -> 1302304, 277498 -> 1302308,
+277500 -> 1302311, 277501 -> 1302312, 277502 -> 1302310.
+Excluded Spellbreak (277503): tooltip points to Lesser Flame (1295720).
+In-game verify dagger/sword subtype strings, enchant flag and refresh on
+application and expiry. No inference about how a scroll was obtained.
+
 ### Weightstone, Mana Oil, and Wizard Oil reminders
 
 - Shared informational reminder for the strongest carried, level-eligible stone

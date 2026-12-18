@@ -176,6 +176,9 @@ addon.consumables = {
     -- https://www.wowhead.com/forever/item=2290
     -- https://www.wowhead.com/forever/item=4419
     -- https://www.wowhead.com/forever/item=10308
+    wisdom = {
+        { id = 3383, level = 10, name = "Elixir of Wisdom" },
+    },
     intellect = {
         { id = 10308, level = 50, name = "Scroll of Intellect IV" },
         { id = 4419, level = 35, name = "Scroll of Intellect III" },
@@ -197,6 +200,23 @@ addon.consumables = {
         { id = 1180, level = 5, name = "Scroll of Stamina" },
     },
     -- https://nether.wowhead.com/forever/tooltip/item/{ID}
+    imbue = {
+        { id = 274947, level = 5, weapon = "staves", name = "Scroll of Imbue Lesser Flame" },
+        { id = 277485, level = 16, weapon = "staves", name = "Scroll of Imbue Frost" },
+        { id = 277486, level = 16, weapon = "staves", name = "Scroll of Imbue Striking" },
+        { id = 277487, level = 16, weapon = "staves", name = "Scroll of Imbue Baleflame" },
+        { id = 277497, level = 25, weapon = "staves", name = "Scroll of Imbue Flame" },
+        { id = 277494, level = 25, weapon = "staves", name = "Scroll of Imbue Accuracy" },
+        { id = 277495, level = 25, weapon = "staves", name = "Scroll of Imbue Quickening" },
+        { id = 277496, level = 25, weapon = "staves", name = "Scroll of Imbue Balefrost" },
+        { id = 277500, level = 46, weapon = "staves", name = "Scroll of Imbue Greater Flame" },
+        { id = 277501, level = 46, weapon = "staves", name = "Scroll of Imbue Greater Frost" },
+        { id = 277502, level = 46, weapon = "staves", name = "Scroll of Imbue Precision" },
+        { id = 275067, level = 5, weapon = "daggers", name = "Scroll of Imbue Chillknife" },
+        { id = 277488, level = 16, weapon = "daggers", name = "Scroll of Imbue Iceknife" },
+        { id = 277498, level = 25, weapon = "daggers", name = "Scroll of Imbue Manablade" },
+        { id = 277489, level = 16, weapon = "one-handed swords", name = "Scroll of Imbue Spark" },
+    },
     weightstone = {
         { id = 12643, level = 35, name = "Dense Weightstone" },
         { id = 7965, level = 25, name = "Solid Weightstone" },

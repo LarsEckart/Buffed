@@ -6,7 +6,7 @@ local FishingNeeded, HydrocaneNeeded = addon.FishingNeeded, addon.HydrocaneNeede
 local buffs = {}
 local hasPartyCasts
 for _, buff in ipairs(addon.reminders) do
-    if not buff.class or buff.class == class then
+    if not buff.class or buff.class == class or buff.secondClass == class then
         buffs[#buffs + 1] = buff
         hasPartyCasts = hasPartyCasts or buff.partyCast
     end
@@ -29,7 +29,7 @@ local hasAuraSnapshot = false
 local cachedCooldownReady = {}
 local cachedFishingNeeded
 local cachedHydrocaneNeeded
-local cachedStaffEnchantNeeded
+local cachedWeapon
 local whisperRecipients = {}
 local openedDrafts = {}
 local CreateStatusWindow
@@ -142,6 +142,7 @@ local function ActiveBuffs()
 end
 
 local function FindConsumable(buff)
+    if buff.key == "imbue" and not cachedWeapon then return nil end
     local slots = C_Container and C_Container.GetContainerNumSlots or GetContainerNumSlots
     local itemID = C_Container and C_Container.GetContainerItemID or GetContainerItemID
     if not slots or not itemID then return nil end
@@ -156,6 +157,7 @@ local function FindConsumable(buff)
     local level = UnitLevel("player")
     for _, item in ipairs(consumables[buff.key]) do
         if carried[item.id] and level >= item.level
+            and (not item.weapon or item.weapon == cachedWeapon)
             and (not selected or item.level > selected.level) then
             selected = item
         end
@@ -364,7 +366,7 @@ local function Refresh()
     RefreshWhisperRecipients(active, breathActive, groupPrefix, groupSlots)
     local fishingPole
     cachedFishingNeeded, fishingPole = FishingNeeded()
-    cachedStaffEnchantNeeded = addon.StaffEnchantNeeded()
+    cachedWeapon = addon.UnenchantedWeapon()
     RefreshPoison()
     -- User verified IsInInstance() returns true, "party" inside a Forever dungeon.
     local inInstance, instanceType = IsInInstance()
@@ -390,9 +392,9 @@ local function Refresh()
             button.displayName = item and item.name or buff.name
         end
         local needed
-        if buff.staffEnchant then
+        if buff.staffEnchant or buff.key == "imbue" then
             button.displayName = item and item.name or buff.name
-            needed = cachedStaffEnchantNeeded
+            needed = cachedWeapon == "staves" or buff.key == "imbue" and item ~= nil
         elseif buff.whisper then needed = whisperRecipients[buff.key] ~= nil
         elseif buff.supplies then needed = cachedFishingNeeded
         elseif buff.gear then needed = cachedHydrocaneNeeded
@@ -534,6 +536,8 @@ local function Initialize()
                     or "Fishing pole equipped without a temporary enchant; lure in bags. Check its Fishing skill requirement. Remember your staff! This icon is not clickable.", 1, 1, 1)
             elseif buff.gear then
                 GameTooltip:AddLine("Breath timer active. Equip Hydrocane for 50% longer underwater breath. This icon is not clickable.", 1, 1, 1)
+            elseif buff.key == "imbue" then
+                GameTooltip:AddLine("Your main hand has no temporary enchant. Apply this scroll from your bags. This icon is not clickable.", 1, 1, 1)
             elseif buff.staffEnchant then
                 GameTooltip:AddLine("Your staff has no temporary enchant. Apply this item from your bags. This icon is not clickable.", 1, 1, 1)
             elseif buff.worldBuff then
@@ -546,6 +550,8 @@ local function Initialize()
                 GameTooltip:AddLine("Click to eat. Remain seated for at least 10 seconds for +5% kill XP.", 1, 1, 1)
             elseif buff.key == "sleepingbag" then
                 GameTooltip:AddLine("Well-Rested is missing or has less than 15 minutes left. Click to unroll, then rest inside for at least one minute.", 1, 1, 1)
+            elseif buff.key == "wisdom" then
+                GameTooltip:AddLine("Click to drink for +3 Intellect for 1 hour.", 1, 1, 1)
             elseif buff.item then
                 GameTooltip:AddLine("Missing " .. buff.name .. ". Click to use this scroll on yourself.", 1, 1, 1)
             elseif self.partyRecipient then
@@ -633,7 +639,7 @@ local function HandleCommand(message)
         if not CombatLocked() then
             cachedHydrocaneNeeded = HydrocaneNeeded()
             cachedFishingNeeded = FishingNeeded()
-            cachedStaffEnchantNeeded = addon.StaffEnchantNeeded()
+            cachedWeapon = addon.UnenchantedWeapon()
             RefreshPoison()
         end
         if class == "ROGUE" then
@@ -670,8 +676,10 @@ local function HandleCommand(message)
                         .. (CombatLocked() and " (cached, not live)" or ""))
                     or buff.gear and (cachedHydrocaneNeeded == nil and ", breath/equipment state unknown"
                         or cachedHydrocaneNeeded and ", breath timer active, unequipped" or ", not needed")
-                    or buff.staffEnchant and (cachedStaffEnchantNeeded == nil and ", staff/enchant state unknown"
-                        or cachedStaffEnchantNeeded and ", staff equipped without temporary enchant" or ", not needed")
+                    or buff.key == "imbue" and (cachedWeapon == nil and ", weapon/enchant state unknown"
+                        or cachedWeapon and (", unenchanted: " .. cachedWeapon) or ", not needed")
+                    or buff.staffEnchant and (cachedWeapon == nil and ", staff/enchant state unknown"
+                        or cachedWeapon == "staves" and ", staff equipped without temporary enchant" or ", not needed")
                     or not hasAuraSnapshot and ", aura unknown"
                     or (HasBuff(active, buff, rank) and ", active")
                     or (rank and HasBuff(active, buff) and ", lower rank active")

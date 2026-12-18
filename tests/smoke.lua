@@ -1568,6 +1568,46 @@ for _, classToken in ipairs({ "PRIEST", "DRUID", "WARRIOR", "MAGE", "ROGUE",
         UnitClass, UnitLevel = getClass, getLevel
         GetNumGroupMembers, IsInRaid, UnitFullName, ChatFrameUtil = nil, nil, nil, nil
     end
+    do
+        local subtype = "Staves"
+        function GetItemInfoInstant(id) recordScan(); return id, "Weapon", subtype end
+        mainHand, level, bags[0] = 7710, 5, { 274947, 275067, 277489, 277497 }
+        event("BAG_UPDATE_DELAYED")
+        local imbue
+        for _, frame in ipairs(frames) do
+            if frame.displayName == "Scroll of Imbue Lesser Flame" then imbue = frame end
+        end
+        assert((imbue ~= nil) == (classToken == "MAGE"))
+        if imbue then
+            assert(imbue.shown and not imbue.type and not imbue.item)
+            level = 4
+            event("BAG_UPDATE_DELAYED")
+            assert(not imbue.shown)
+            level = 25
+            event("BAG_UPDATE_DELAYED")
+            assert(imbue.shown and imbue.displayName == "Scroll of Imbue Flame")
+            subtype = "Daggers"
+            event("PLAYER_EQUIPMENT_CHANGED")
+            assert(imbue.shown and imbue.displayName == "Scroll of Imbue Chillknife")
+            subtype = "One-Handed Swords"
+            event("PLAYER_EQUIPMENT_CHANGED")
+            assert(imbue.shown and imbue.displayName == "Scroll of Imbue Spark")
+            enchanted = true
+            event("UNIT_INVENTORY_CHANGED", "player")
+            assert(not imbue.shown)
+            enchants = {}
+            event("UNIT_INVENTORY_CHANGED", "player")
+            assert(not imbue.shown)
+            enchanted, enchants = false, nil
+            event("UNIT_INVENTORY_CHANGED", "player")
+            assert(imbue.shown)
+            bags[0] = { 274947 }
+            event("BAG_UPDATE_DELAYED")
+            assert(not imbue.shown)
+        end
+        mainHand, level, bags[0], GetItemInfoInstant = nil, 60, {}, nil
+        event("PLAYER_EQUIPMENT_CHANGED")
+    end
     local itemButtons, spellButtons, sharedCamp = {}, {}, nil
     local frostArmor, arcaneIntellect
     for _, frame in ipairs(frames) do
@@ -1589,7 +1629,28 @@ for _, classToken in ipairs({ "PRIEST", "DRUID", "WARRIOR", "MAGE", "ROGUE",
             sharedCamp = frame
         end
     end
-    assert(#itemButtons == 6 and sharedCamp and sharedCamp.shown)
+    local usesWisdom = classToken == "MAGE" or classToken == "WARLOCK"
+    assert(#itemButtons == (usesWisdom and 7 or 6) and sharedCamp and sharedCamp.shown)
+    if usesWisdom then
+        level, bags[0] = 9, { 3383 }
+        event("BAG_UPDATE_DELAYED")
+        for _, button in ipairs(itemButtons) do assert(not button.shown) end
+        level = 10
+        event("BAG_UPDATE_DELAYED")
+        local elixir
+        for _, button in ipairs(itemButtons) do
+            if button.item == "item:3383" then elixir = button end
+        end
+        assert(elixir and elixir.shown and elixir.displayName == "Elixir of Wisdom")
+        for _, id in ipairs({ 3166, 1459, 1460, 1461, 10156, 10157, 23028 }) do
+            active = { { spellId = id, name = "Test" } }
+            event("UNIT_AURA", "player")
+            assert(not elixir.shown)
+        end
+        active, level, bags[0] = {}, 60, {}
+        event("BAG_UPDATE_DELAYED")
+        assert(not elixir.shown)
+    end
     assert(#spellButtons == (classToken == "PRIEST" and 6 or classToken == "DRUID" and 3
         or classToken == "MAGE" and 3 or classToken == "WARLOCK" and 2 or 1))
     if classToken == "MAGE" then
@@ -1614,16 +1675,18 @@ for _, classToken in ipairs({ "PRIEST", "DRUID", "WARRIOR", "MAGE", "ROGUE",
         assert(frostArmor.shown)
         level = 60
     end
-    bags[0] = { 2681, 955, 211527, 3012, 3013, 1180 }
+    bags[0] = { 2681, 955, 211527, 3012, 3013, 1180, 3383 }
     event("BAG_UPDATE_DELAYED")
     local selected = {}
     for _, button in ipairs(itemButtons) do
         assert(button.shown and button.unit == "player")
         selected[button.item] = true
     end
+    assert(not not selected["item:3383"] == usesWisdom)
     assert(selected["item:2681"] and selected["item:955"] and selected["item:211527"]
         and selected["item:3012"] and selected["item:3013"] and selected["item:1180"])
     active = { { name = "Well Fed XP Boost", spellId = 1243969 },
+        { name = "Lesser Intellect", spellId = 3166 },
         { name = "Intellect", spellId = 8096 },
         { name = "Agility", spellId = 8115 },
         { name = "Stamina", spellId = 8099 },
