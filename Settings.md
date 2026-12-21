@@ -1,0 +1,15 @@
+# Buffed Settings and shopping list — approved scope
+
+Open a native two-tab window with `/buffed` (Settings) or `/buffed status` (copyable Debug). Preserve slash commands, per-character bar lock, secure gameplay and cached combat diagnostics. Settings controls the lock and an opt-in missing-consumables list (off by default); persist its profile in BuffedDB (Max by default).
+
+Reuse out-of-combat recommendation inputs, level, specialization, equipment, ownership, active effects and conflict rules. Show category headings, item icons and native hover tooltips in a scrollable Settings-only list. Recompute on opening or changing the visible list and relevant events, never poll or inspect protected combat state. Budget uses predefined economical essentials and limited elixirs, Max performance choices, Luxury adds flasks and compatible extras/defenses. No live pricing, purchasing, dependencies, gameplay reminders for unowned items, or changes to owned-item priorities.
+
+Shift+left-click an item row to insert its link into active chat, otherwise fill the visible Blizzard Auction House buy search with its name. Explain the shortcut in the tooltip. No opening windows, submitting searches or handling clicks on headings.
+
+## Implementation notes
+
+The second ranking pass uses the verified Items.lua and Drinks.lua catalogs and the slots left open after owned-item selection. Budget caps food and essential elixirs at required level 25 and scrolls/coatings at 30; armor elixirs are tank-only in Budget. Max omits dedicated defenses except for tanks. Luxury opens the remaining defense and flask slots. These are policy thresholds, not claims about prices. Owned Mage imbues cover the weapon slot; purchases use stat-ranked coatings rather than guessing an imbue school. Account-bound Lesser Wizard Oil is excluded (https://nether.wowhead.com/forever/tooltip/item/287979).
+
+Forever UI reference: https://github.com/Gethe/wow-ui-source/tree/forever/Interface/AddOns — Blizzard_SharedXML/Mainline/SharedUIPanelTemplates (top tabs), Blizzard_UIPanelTemplates/Mainline/UIPanelTemplates (basic frame), Blizzard_Menu/DropdownButton.lua (menu generation).
+
+Test tab navigation, copy, settings persistence, profile selection, filtering, live refresh and combat boundaries with the smoke harness. Check layout, dropdown, scrolling, tooltips and secure clicks in Forever after reload.

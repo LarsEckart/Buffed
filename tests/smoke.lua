@@ -46,11 +46,20 @@ for _, name in ipairs({ "SetSize", "SetMovable", "SetClampedToScreen", "Register
     "RegisterEvent", "SetTexture", "SetAllPoints", "SetHighlightTexture",
     "RegisterForClicks", "StartMoving", "StopMovingOrSizing", "SetText", "SetShown",
     "SetFrameStrata", "SetColorTexture", "SetMultiLine", "SetFontObject", "SetAutoFocus",
+    "SetChecked", "SetEnabled", "SetHitRectInsets", "SetVerticalScroll",
     "SetScrollChild", "SetFocus", "ClearFocus", "HighlightText" }) do
     methods[name] = function(self, ...)
         protectedMutation(self)
         self[name .. "Args"] = { ... }
     end
+end
+function methods:GetChecked() return self.SetCheckedArgs[1] end
+function methods:SetupMenu(generator)
+    local choices = {}
+    self.choices = choices
+    generator(self, { CreateRadio = function(_, label, checked, select)
+        choices[label] = { checked = checked, select = select }
+    end })
 end
 function methods:SetScript(name, fn) self[name] = fn end
 function methods:GetScript(name) return self[name] end
@@ -66,6 +75,10 @@ function methods:Hide()
     protectedMutation(self)
     self.shown = false
 end
+function methods:SetShown(shown)
+    self.SetShownArgs = { shown }
+    if shown then self:Show() else self:Hide() end
+end
 function methods:IsShown() return self.shown end
 function methods:IsVisible() return self.shown end
 function methods:GetCenter() return 400, 300 end
@@ -76,10 +89,13 @@ function methods:ClearAllPoints() protectedMutation(self); self.point = nil end
 function methods:EnableMouse() protectedMutation(self) end
 function methods:CreateTexture() return setmetatable({ parent = self }, { __index = methods }) end
 methods.CreateFontString = methods.CreateTexture
+function PanelTemplates_SelectTab(tab) tab.selected = true end
+function PanelTemplates_DeselectTab(tab) tab.selected = false end
 function CreateFrame(_, name, parent, template)
     assert(not combat, "UI frames must be pre-created before combat")
-    local frame = setmetatable({ parent = parent,
+    local frame = setmetatable({ parent = parent, template = template,
         secure = template and template:find("Secure", 1, true) ~= nil }, { __index = methods })
+    if template == "BasicFrameTemplateWithInset" then frame.TitleText = frame:CreateFontString() end
     frames[#frames + 1] = frame
     if name then _G[name] = frame end
     return frame
@@ -2379,5 +2395,165 @@ do
     } } end }
     expect({ 954, 9206, 3012, 13452, 1180, 12820 }, { 1229741 }, 3012)
     C_TooltipInfo = nil
+
+    -- Menu-only plan: all interactions go through the actual frame scripts.
+    local function controls()
+        local ui = {}
+        for _, frame in ipairs(frames) do
+            if frame.template == "PanelTopTabButtonTemplate" then ui[frame.SetTextArgs[1]] = frame
+            elseif frame.template == "UICheckButtonTemplate" then ui[#ui + 1] = frame
+            elseif frame.choices then ui.dropdown = frame end
+        end
+        return ui
+    end
+    local function rows()
+        local result = {}
+        for _, row in ipairs(frames) do
+            if row.heading and row.shown then
+                if row.itemID then
+                    assert(row.icon.SetTextureArgs[1] == row.itemID + 100000)
+                    result[row.itemID] = row
+                else
+                    result[row.heading.SetTextArgs[1]] = true
+                end
+            end
+        end
+        return result
+    end
+    local function click(check, checked)
+        check:SetChecked(checked)
+        check.OnClick(check)
+    end
+    mainHand, enchanted = 7710, false
+    function GetItemInfoInstant(id) recordScan(); return id, "Weapon", "Staves" end
+    start("MAGE", "Frost")
+    local ui = controls()
+    assert(not BuffedSettings.shown and not BuffedDB.showMissing and BuffedDB.shoppingProfile == "Max")
+    SlashCmdList.BUFFED("")
+    assert(BuffedSettings.shown and ui.Settings.selected and not ui.Debug.selected)
+    assert(ui[1]:GetChecked() and not ui[2]:GetChecked() and not ui.dropdown.parent.shown)
+    click(ui[1], false)
+    assert(BuffedDB.unlocked)
+    SlashCmdList.BUFFED("lock")
+    assert(ui[1]:GetChecked() and not BuffedDB.unlocked)
+    click(ui[2], true)
+    assert(BuffedDB.showMissing and ui.dropdown.parent.shown)
+    local choices = ui.dropdown.choices
+    local max = rows()
+    assert(choices.Max.checked() and max.Food and max.Weapon and max.Elixirs and not max.Flasks)
+    assert(max[13454] and max[17708] and max[20749] and not max[6373] and not max[13445])
+    local link
+    GameTooltip = {
+        SetOwner = function(self, owner) self.owner = owner end,
+        IsOwned = function(self, owner) return self.owner == owner end,
+        SetHyperlink = function(_, value) link = value end,
+        AddLine = function(_, text) assert(text == "Shift+Click to link or search") end,
+        Show = function() end, Hide = function(self) self.owner = nil end,
+    }
+    max[13454]:OnEnter()
+    assert(link == "item:13454")
+    max[13454]:OnLeave()
+    do
+        local shift, chat, inserted, search
+        local oldChat, oldItem = ChatFrameUtil, C_Item
+        IsShiftKeyDown = function() return shift end
+        ChatFrameUtil = { GetActiveWindow = function() return chat end,
+            InsertLink = function(value) inserted = value end }
+        C_Item = { GetItemInfo = function(id) return "item", "link:" .. id end }
+        AuctionHouseFrame = { IsShown = function() return true end,
+            SetSearchText = function(_, value) search = value end }
+        local row = max[13454]
+        row:OnClick("LeftButton")
+        shift = true
+        row:OnClick("RightButton")
+        assert(not search and not inserted)
+        chat = true
+        row:OnClick("LeftButton")
+        assert(inserted == "link:13454" and not search)
+        chat = false
+        row:OnClick("LeftButton")
+        assert(search == "Greater Arcane Elixir")
+        AuctionHouseFrame, IsShiftKeyDown, ChatFrameUtil, C_Item = nil, nil, oldChat, oldItem
+    end
+    GameTooltip = nil
+    choices.Budget.select()
+    local budget = rows()
+    assert(budget[250342] and not budget[13454] and not budget[17708] and not budget.Flasks)
+    choices.Luxury.select()
+    local luxury = rows()
+    assert(luxury.Flasks and luxury[13512] and luxury[13454] and luxury[17708] and luxury[250329])
+    for id in pairs(max) do assert(luxury[id], "Luxury should retain Max: " .. id) end
+    expect({ 247754, 250075 }, { 17627, 17535 }, 247754, 250075)
+    local covered = rows()
+    assert(not covered.Food and not covered.Flasks and not covered[13454] and not covered[9179]
+        and not covered[250338] and not covered[250348])
+    enchanted = true
+    event("PLAYER_EQUIPMENT_CHANGED")
+    assert(not rows().Weapon)
+    bags[0], active, level = {}, { { name = "Well Fed", spellId = 1243969 } }, 12
+    event("PLAYER_LEVEL_UP")
+    assert(not rows().Food and rows()[247754] and not rows()[17708] and not rows().Flasks)
+    local saved = BuffedDB
+    frames, level, active = {}, 60, {}
+    loadAddon()
+    event("PLAYER_ENTERING_WORLD")
+    SlashCmdList.BUFFED("")
+    ui = controls()
+    assert(BuffedDB == saved and ui[2]:GetChecked() and ui.dropdown.choices.Luxury.checked())
+    assert(rows()[13454])
+    ui.Debug.OnClick()
+    assert(ui.Debug.selected and not ui.Settings.selected)
+    bags[0] = { 13454 }
+    event("BAG_UPDATE_DELAYED")
+    assert(rows()[13454], "hidden list should not be rebuilt")
+    ui.Settings.OnClick()
+    assert(not rows()[13454])
+    local beforeScans, beforeMutations = scans, mutations
+    combat = true
+    event("PLAYER_REGEN_DISABLED")
+    SlashCmdList.BUFFED("")
+    assert(not ui[1].SetEnabledArgs[1])
+    ui.dropdown.choices.Max.select()
+    event("BAG_UPDATE_DELAYED")
+    assert(scans == beforeScans and mutations == beforeMutations)
+    combat = false
+    bags[0] = {}
+    event("PLAYER_REGEN_ENABLED")
+    assert(ui[1].SetEnabledArgs[1] and rows()[13454] and not rows().Flasks)
+    click(ui[2], false)
+    bags[0] = { 13454 }
+    event("BAG_UPDATE_DELAYED")
+    assert(rows()[13454] and not BuffedDB.showMissing and not ui.dropdown.parent.shown)
+    enchanted = false
+    start("DRUID", "Restoration")
+    SlashCmdList.BUFFED("")
+    ui = controls()
+    click(ui[2], true)
+    assert(rows()[250333] and rows()[20748] and not rows()[13454])
+    tree = "Balance"
+    event("PLAYER_TALENT_UPDATE")
+    assert(rows()[13454] and rows()[250343] and rows()[20749] and not rows()[250333])
+    BuffedSettings:Hide()
+    bags[0] = { 20749 }
+    event("BAG_UPDATE_DELAYED")
+    assert(rows()[20749], "closed window should not rebuild")
+    SlashCmdList.BUFFED("")
+    assert(not rows().Weapon, "owned coating covers the slot")
+    start("HUNTER", "Marksmanship")
+    SlashCmdList.BUFFED("")
+    ui = controls()
+    click(ui[2], true)
+    assert(not rows().Weapon and not rows()[9206] and rows()[13452])
+    start("WARRIOR", "Protection")
+    SlashCmdList.BUFFED("")
+    ui = controls()
+    click(ui[2], true)
+    assert(rows()[250329] and not rows().Flasks)
+    ui.dropdown.choices.Luxury.select()
+    assert(rows()[13510])
+    expect({ 13510 }, {}, 13510)
+    assert(not rows().Flasks)
+    ui.dropdown.choices.Budget.select()
+    expect({ 13510 }, {}, 13510) -- Budget does not suppress owned flask reminders.
 end
 print("Buffed mock smoke tests passed")

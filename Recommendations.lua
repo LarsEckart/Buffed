@@ -257,18 +257,8 @@ end
 
 addon.scrollGroups = scrollGroups
 
--- One bag snapshot per out-of-combat evaluation, never reused across events.
-function addon.SelectItems(buffs, role, weapon, poisonSlot, school, active, taken)
-    local selected, carried = {}, {}
-    local slots = C_Container and C_Container.GetContainerNumSlots or GetContainerNumSlots
-    local itemID = C_Container and C_Container.GetContainerItemID or GetContainerItemID
-    if not slots or not itemID then return selected end
-    for bag = 0, (NUM_BAG_SLOTS or 4) do
-        for slot = 1, slots(bag) do
-            local id = itemID(bag, slot)
-            if id then carried[id] = true end
-        end
-    end
+local function Rank(buffs, role, weapon, poisonSlot, school, active, taken, carried)
+    local selected = {}
     local level, kind = UnitLevel("player"), kinds[weapon]
     local coating, coatingItem, coatingScore
     for _, buff in ipairs(buffs) do
@@ -289,4 +279,72 @@ function addon.SelectItems(buffs, role, weapon, poisonSlot, school, active, take
     end
     SelectDrinks(buffs, selected, carried, level, role, school, active, taken)
     return selected
+end
+
+-- One bag snapshot per out-of-combat evaluation, never reused across events.
+function addon.SelectItems(buffs, role, weapon, poisonSlot, school, active, taken)
+    local carried = {}
+    local slots = C_Container and C_Container.GetContainerNumSlots or GetContainerNumSlots
+    local itemID = C_Container and C_Container.GetContainerItemID or GetContainerItemID
+    if not slots or not itemID then return {} end
+    for bag = 0, (NUM_BAG_SLOTS or 4) do
+        for slot = 1, slots(bag) do
+            local id = itemID(bag, slot)
+            if id then carried[id] = true end
+        end
+    end
+    return Rank(buffs, role, weapon, poisonSlot, school, active, taken, carried), carried
+end
+
+local defenses = { armor = true, sta = true, health = true, hp5 = true }
+local essentials = { str = true, agi = true, sp = true, heal = true, armor = true }
+
+local function ShoppingTier(buff, item, profile, role)
+    -- https://nether.wowhead.com/forever/tooltip/item/287979 binds to account.
+    if item.id == 287979 then return false end
+    local group = scrollGroups[buff.key] or (buff.drink and item.groups[1])
+    if profile == "Budget" then
+        if buff.drink then
+            return essentials[group] and item.level <= 25 and (group ~= "armor" or role == "tank")
+        end
+        if group and defenses[group] and role ~= "tank" then return false end
+        return item.level <= (buff.key == "food" and 25 or 30)
+    end
+    return profile == "Luxury" or (group ~= "flask" and (role == "tank" or not defenses[group]))
+end
+
+-- Rank against the slots left free by active effects AND the owned plan.
+-- Only this second pass sees unowned items. Never feed it back to secure buttons.
+function addon.ShoppingList(buffs, role, weapon, poisonSlot, school, active, taken, owned, carried, profile, fed)
+    local candidates, categories = {}, {}
+    local coated = owned.poison and poisonSlot == 16
+    for _, buff in ipairs(buffs) do
+        if buff.coating and owned[buff.key] then coated = true end
+    end
+    for _, buff in ipairs(buffs) do
+        local key, category = buff.key
+        if key == "food" and not fed then category = "Food"
+        elseif buff.poison and poisonSlot and (poisonSlot == 17 or not coated) then category = "Weapon"
+        elseif buff.coating and not coated and key ~= "imbue" then category = "Weapon"
+        elseif scrollGroups[key] then category = "Scrolls"
+        elseif buff.drink then category = key == "drink_flask" and "Flasks" or "Elixirs" end
+        if category and not owned[key] then
+            categories[key] = category
+            for _, item in ipairs(addon.consumables[key]) do
+                if not carried[item.id] and ShoppingTier(buff, item, profile, role) then
+                    candidates[item.id] = true
+                end
+            end
+        end
+    end
+    local plan = Rank(buffs, role, weapon, poisonSlot, school, active, taken, candidates)
+    local groups = {}
+    for _, buff in ipairs(buffs) do
+        local item, category = plan[buff.key], categories[buff.key]
+        if item then
+            groups[category] = groups[category] or {}
+            table.insert(groups[category], item)
+        end
+    end
+    return groups
 end

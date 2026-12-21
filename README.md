@@ -115,15 +115,30 @@ these states end. Camp Benefits and Cozy Sleeping Bag also hide inside dungeons.
 The food reminder also hides while moving. Position and reminder settings are
 saved per character.
 
+## Shopping list
+
+Open `/buffed` and check **Show missing consumables** (off by default).
+The list uses your level, specialization and weapon. It skips buffs already
+covered by active effects or eligible supplies in your bags. Hover an item
+for its tooltip. **Shift+Click** the icon or name to link the item in active chat
+or, if chat is closed, fill the Auction House Buy search field. The list pauses in combat.
+
+- **Budget** — lower-tier food, scrolls and weapon buffs, with limited essential elixirs. No live prices.
+- **Max** (default) — performance choices for your build, including defenses for tanks.
+- **Luxury** — Max plus compatible defenses and a flask when eligible.
+
+These choices are saved per character and affect only the list, never the reminder bar.
+
 ## Commands
 
 | Command | Action |
 | --- | --- |
-| `/buffed` | Show help |
+| `/buffed` | Open Settings to lock or unlock icons and view the shopping list |
+| `/buffed help` | Show commands |
 | `/buffed unlock` | Drag the **Buffed** label to move the bar |
 | `/buffed lock` | Lock the bar |
 | `/buffed reset` | Reset its position |
-| `/buffed status` | Show diagnostics in chat and a copy window |
+| `/buffed status` | Open Debug with diagnostics selected for copying and print them in chat |
 
 Reminders appear automatically when their conditions are met. Old per-reminder toggles are no longer used.
 

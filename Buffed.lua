@@ -4,10 +4,11 @@ local consumables = addon.consumables
 local FishingNeeded, HydrocaneNeeded = addon.FishingNeeded, addon.HydrocaneNeeded
 
 local buffs = {}
-local hasPartyCasts
+local hasPartyCasts, foodReminder
 for _, buff in ipairs(addon.reminders) do
     if (not buff.class or buff.class == class) and (not buff.classes or buff.classes[class]) then
         buffs[#buffs + 1] = buff
+        if buff.key == "food" then foodReminder = buff end
         hasPartyCasts = hasPartyCasts or buff.partyCast
     end
 end
@@ -35,7 +36,7 @@ local selected = {}
 local profileDirty = true
 local whisperRecipients = {}
 local openedDrafts = {}
-local CreateStatusWindow
+local menu, Command
 local sleepingBagTimer
 local sleepingBagWarning = 15 * 60
 
@@ -259,11 +260,32 @@ local function RefreshItems(active)
     end
     cachedWeapon = addon.UnenchantedWeapon()
     RefreshPoison()
-    selected = addon.SelectItems(buffs, role, cachedWeapon, poisonSlot, school, active, taken)
+    local carried
+    selected, carried = addon.SelectItems(buffs, role, cachedWeapon, poisonSlot, school, active, taken)
     for _, buff in ipairs(buffs) do
         if buff.item or buff.gear or buff.supplies then availability[buff.key] = selected[buff.key] ~= nil
         elseif buff.reminderOnly then availability[buff.key] = true end
     end
+    return taken, carried
+end
+
+local function RefreshShopping(active, taken, carried)
+    if not menu or not menu.Visible() then return end
+    if CombatLocked() then
+        menu.Render("Shopping list paused during combat.")
+        return
+    end
+    if not active then
+        active = ActiveBuffs()
+        taken, carried = RefreshItems(active)
+    end
+    if not carried then
+        menu.Render("Bag contents unavailable.")
+        return
+    end
+    local groups = addon.ShoppingList(buffs, role, cachedWeapon, poisonSlot, school, active,
+        taken, selected, carried, BuffedDB.shoppingProfile, HasBuff(active, foodReminder))
+    menu.Render(("Level %d  ·  %s  ·  %s"):format(UnitLevel("player"), tree, role), groups)
 end
 
 local function ReadPartyBuffs(getBuff, unit)
@@ -410,7 +432,7 @@ local function RefreshWhisperRecipients(active, breathActive, prefix, slots)
     end
 end
 
-local function Refresh()
+local function Refresh(updateShopping)
     -- Never mutate secure buttons in combat. Their parent is hidden by a
     -- secure state driver, then we rebuild once combat ends.
     if not initialized or CombatLocked() then return end
@@ -423,6 +445,7 @@ local function Refresh()
         for _, button in ipairs(buttons) do button:Hide() end
         anchor.label:SetShown(BuffedDB.unlocked)
         anchor:EnableMouse(BuffedDB.unlocked)
+        if updateShopping then RefreshShopping() end
         return
     end
     local active, _, wellRestedExpiration = ActiveBuffs()
@@ -433,7 +456,7 @@ local function Refresh()
     RefreshWhisperRecipients(active, breathActive, groupPrefix, groupSlots)
     local fishingPole
     cachedFishingNeeded, fishingPole = FishingNeeded()
-    RefreshItems(active)
+    local taken, carried = RefreshItems(active)
     -- User verified IsInInstance() returns true, "party" inside a Forever dungeon.
     local inInstance, instanceType = IsInInstance()
     local inDungeon = inInstance and instanceType == "party"
@@ -521,6 +544,7 @@ local function Refresh()
     anchor.label:SetText(BuffedDB.unlocked and "Buffed (drag here)" or "Buffed")
     anchor.label:SetShown(visible > 0 or BuffedDB.unlocked)
     anchor:EnableMouse(BuffedDB.unlocked)
+    if updateShopping then RefreshShopping(active, taken, carried) end
 end
 
 local function Initialize()
@@ -636,47 +660,13 @@ local function Initialize()
         buttons[i] = button
     end
     RegisterStateDriver(anchor, "visibility", "[combat] hide; show")
-    CreateStatusWindow()
     initialized = true
+    RunSafely("Settings", function()
+        menu = addon.CreateSettings(Command, function()
+            RunSafely("Shopping list", RefreshShopping)
+        end, CombatLocked, ItemTexture)
+    end)
     Refresh()
-end
-
-local statusWindow, statusText
-CreateStatusWindow = function()
-    if not statusWindow then
-        statusWindow = CreateFrame("Frame", nil, UIParent)
-        statusWindow:SetSize(600, 360)
-        statusWindow:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
-        statusWindow:SetFrameStrata("DIALOG")
-        local background = statusWindow:CreateTexture(nil, "BACKGROUND")
-        background:SetAllPoints()
-        background:SetColorTexture(0, 0, 0, 0.95)
-        local title = statusWindow:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        title:SetPoint("TOPLEFT", 16, -16)
-        title:SetText("Buffed status — Ctrl+C to copy; Escape to close")
-        local close = CreateFrame("Button", nil, statusWindow, "UIPanelCloseButton")
-        close:SetPoint("TOPRIGHT", statusWindow, "TOPRIGHT", 0, 0)
-        close:SetScript("OnClick", function() statusWindow:Hide() end)
-        local scroll = CreateFrame("ScrollFrame", nil, statusWindow, "UIPanelScrollFrameTemplate")
-        scroll:SetPoint("TOPLEFT", statusWindow, "TOPLEFT", 16, -44)
-        scroll:SetPoint("BOTTOMRIGHT", statusWindow, "BOTTOMRIGHT", -36, 16)
-        statusText = CreateFrame("EditBox", nil, scroll)
-        statusText:SetSize(540, 280)
-        statusText:SetMultiLine(true)
-        statusText:SetFontObject("ChatFontNormal")
-        statusText:SetAutoFocus(false)
-        statusText:SetScript("OnEscapePressed", function() statusWindow:Hide() end)
-        scroll:SetScrollChild(statusText)
-        statusWindow:SetScript("OnHide", function() statusText:ClearFocus() end)
-        statusWindow:Hide()
-    end
-end
-
-local function ShowStatus(lines)
-    statusText:SetText(table.concat(lines, "\n"))
-    statusWindow:Show()
-    statusText:SetFocus()
-    statusText:HighlightText()
 end
 
 SLASH_BUFFED1 = "/buffed"
@@ -686,7 +676,11 @@ local function HandleCommand(message)
         return
     end
     local command = message:lower():match("^%s*(.-)%s*$")
-    if command == "" or command == "help" then
+    if command == "" then
+        menu.Show()
+        return
+    end
+    if command == "help" then
         Print("/buffed unlock | lock | reset | status")
         return
     end
@@ -763,7 +757,7 @@ local function HandleCommand(message)
             AddLine(CombatLocked() and "(none in cached snapshot)" or "(none returned)")
         end
         for _, detail in ipairs(details) do AddLine(detail) end
-        ShowStatus(lines)
+        menu.Show(lines)
         return
     end
     if command ~= "unlock" and command ~= "lock" and command ~= "reset" then
@@ -780,12 +774,14 @@ local function HandleCommand(message)
     else
         BuffedDB.unlocked = command == "unlock"
     end
+    if menu then menu.Sync() end
     Refresh()
 end
 
-SlashCmdList.BUFFED = function(message)
+Command = function(message)
     RunSafely("/buffed " .. message, HandleCommand, message)
 end
+SlashCmdList.BUFFED = Command
 
 events:RegisterEvent("PLAYER_ENTERING_WORLD")
 events:RegisterEvent("PLAYER_REGEN_ENABLED")
@@ -815,6 +811,11 @@ events:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
 events:RegisterEvent("UNIT_INVENTORY_CHANGED")
 events:RegisterEvent("GROUP_ROSTER_UPDATE")
 events:RegisterEvent("UNIT_CONNECTION")
+local shoppingEvents = {
+    BAG_UPDATE_DELAYED = true, PLAYER_LEVEL_UP = true, PLAYER_EQUIPMENT_CHANGED = true,
+    PLAYER_REGEN_ENABLED = true, PLAYER_ENTERING_WORLD = true, SPELLS_CHANGED = true,
+    PLAYER_ALIVE = true, PLAYER_UNGHOST = true,
+}
 local function HandleEvent(_, event, unit)
     if talentEvents[event] or event == "PLAYER_ENTERING_WORLD"
         or (event == "SPELLS_CHANGED" and not hasTraitPoints) then
@@ -829,6 +830,10 @@ local function HandleEvent(_, event, unit)
     -- Spell/bag/aura events can arrive before the player enters the world.
     -- If world entry occurs in combat, initialization waits until combat ends.
     if not enteredWorld then return end
+    if menu and (event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED") then
+        menu.Sync()
+        if CombatLocked() then RefreshShopping() end
+    end
     if event == "UNIT_AURA" or event == "UNIT_CONNECTION" then
         -- Avoid inspecting restricted event payloads as well as the aura APIs.
         if CombatLocked() or (issecretvalue and issecretvalue(unit)) then return end
@@ -842,13 +847,18 @@ local function HandleEvent(_, event, unit)
         -- once next frame, then remove the handler (no continuous polling).
         events:SetScript("OnUpdate", function(self)
             self:SetScript("OnUpdate", nil)
-            RunSafely("Deferred breath timer refresh", Refresh)
+            RunSafely("Deferred inventory/timer refresh", Refresh, event == "UNIT_INVENTORY_CHANGED")
         end)
     end
     -- Track transitions even in combat, without touching secure frames there.
     if event == "PLAYER_STARTED_MOVING" then moving = true
     elseif event == "PLAYER_STOPPED_MOVING" then moving = false end
-    if not initialized then Initialize() else Refresh() end
+    if not initialized then
+        Initialize()
+    else
+        Refresh(shoppingEvents[event] or talentEvents[event]
+            or ((event == "UNIT_AURA" or event == "UNIT_INVENTORY_CHANGED") and unit == "player"))
+    end
 end
 
 events:SetScript("OnEvent", function(self, event, unit)

@@ -10,4 +10,5 @@ Items.lua
 Drinks.lua
 Conditions.lua
 Recommendations.lua
+Settings.lua
 Buffed.lua
