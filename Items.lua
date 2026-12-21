@@ -182,6 +182,9 @@ addon.consumables = {
         { id = 1712, level = 15, name = "Scroll of Spirit II" },
         { id = 1181, level = 1, name = "Scroll of Spirit" },
     },
+    minorArcane = {
+        { id = 247754, level = 1, name = "Minor Arcane Elixir" },
+    },
     wisdom = {
         { id = 3383, level = 10, name = "Elixir of Wisdom" },
     },

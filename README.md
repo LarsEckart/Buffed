@@ -63,6 +63,8 @@ base damage. Mages who know Arcane Intellect aren't prompted to use scrolls.
 - **Scroll of Spirit** — Mages, Warlocks, and Priests can click to use the
   highest usable rank in their bags (I–IV). Hidden while Spirit, Divine
   Spirit, or Prayer of Spirit is active.
+- **Minor Arcane Elixir** — Mages, Warlocks and Priests can click to drink
+  a carried elixir when its one-hour spell damage buff is missing.
 - **Elixir of Wisdom** — Mages and Warlocks level 10+ can click to drink
   a carried elixir. Hidden during Lesser Intellect, Arcane Intellect (any
   rank), or Arcane Brilliance.

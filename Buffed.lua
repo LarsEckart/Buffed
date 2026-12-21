@@ -569,6 +569,8 @@ local function Initialize()
                 GameTooltip:AddLine("Click to eat. Remain seated for at least 10 seconds for +5% kill XP.", 1, 1, 1)
             elseif buff.key == "sleepingbag" then
                 GameTooltip:AddLine("Well-Rested is missing or has less than 15 minutes left. Click to unroll, then rest inside for at least one minute.", 1, 1, 1)
+            elseif buff.key == "minorArcane" then
+                GameTooltip:AddLine("Click to drink for up to +5 spell damage for 1 hour.", 1, 1, 1)
             elseif buff.key == "wisdom" then
                 GameTooltip:AddLine("Click to drink for +3 Intellect for 1 hour.", 1, 1, 1)
             elseif buff.item then

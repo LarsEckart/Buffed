@@ -420,6 +420,15 @@ requirements (none listed/15/30/45), not linked spell levels. Rechecked
 14752/14818/14819/27841 and 27681. In game verify rank I below 10,
 self-use with another unit targeted, and hiding after application.
 
+### Minor Arcane Elixir spec
+
+Mage, Warlock and Priest only. Reuse bag and aura events and the secure item
+button to offer a carried elixir while its buff is missing. No automatic use
+or suppression by other buffs. Verified https://nether.wowhead.com/forever/tooltip/item/247754
+(no required level listed) and https://nether.wowhead.com/forever/tooltip/spell/1245244
+(Minor Arcane Elixir, up to +5 spell damage for one hour). Confirm click and
+aura suppression in-game.
+
 ### Elixir of Wisdom spec
 
 Mage and Warlock only. Reuse the carried-item selector, secure item button,

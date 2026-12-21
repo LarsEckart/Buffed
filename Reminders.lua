@@ -76,6 +76,8 @@ addon.reminders = {
         name = "Spirit", alternate = "Divine Spirit", other = "Prayer of Spirit",
         auraIDs = { 8112, 8113, 8114, 12177, 14752, 14818, 14819, 27841, 27681 },
         icon = "Interface\\Icons\\INV_Scroll_01" },
+    { key = "minorArcane", classes = { MAGE = true, WARLOCK = true, PRIEST = true }, item = true,
+        name = "Minor Arcane Elixir", auraIDs = { 1245244 }, icon = "Interface\\Icons\\INV_Potion_106" },
     { key = "wisdom", classes = { MAGE = true, WARLOCK = true }, item = true, name = "Lesser Intellect",
         alternate = "Arcane Intellect", other = "Arcane Brilliance", icon = "Interface\\Icons\\INV_Potion_06",
         auraIDs = { 3166, 1459, 1460, 1461, 10156, 10157, 23028 } },

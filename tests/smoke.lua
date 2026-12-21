@@ -1662,7 +1662,7 @@ for _, classToken in ipairs({ "PRIEST", "DRUID", "WARRIOR", "MAGE", "ROGUE",
     end
     local usesWisdom = classToken == "MAGE" or classToken == "WARLOCK"
     local usesSpirit = usesWisdom or classToken == "PRIEST"
-    assert(#itemButtons == 6 + (usesWisdom and 1 or 0) + (usesSpirit and 1 or 0))
+    assert(#itemButtons == 6 + (usesWisdom and 1 or 0) + (usesSpirit and 2 or 0))
     assert(sharedCamp and sharedCamp.shown)
     if usesSpirit then
         checkScrollRanks("Spirit", {
@@ -1723,7 +1723,7 @@ for _, classToken in ipairs({ "PRIEST", "DRUID", "WARRIOR", "MAGE", "ROGUE",
         assert(frostArmor.shown)
         level = 60
     end
-    bags[0] = { 2681, 955, 211527, 3012, 3013, 1180, 3383, 1181 }
+    bags[0] = { 2681, 955, 211527, 3012, 3013, 1180, 3383, 1181, 247754 }
     event("BAG_UPDATE_DELAYED")
     local selected = {}
     for _, button in ipairs(itemButtons) do
@@ -1731,11 +1731,13 @@ for _, classToken in ipairs({ "PRIEST", "DRUID", "WARRIOR", "MAGE", "ROGUE",
         selected[button.item] = true
     end
     assert(not not selected["item:1181"] == usesSpirit)
+    assert(not not selected["item:247754"] == usesSpirit)
     assert(not not selected["item:3383"] == usesWisdom)
     assert(selected["item:2681"] and selected["item:955"] and selected["item:211527"]
         and selected["item:3012"] and selected["item:3013"] and selected["item:1180"])
     active = { { name = "Well Fed XP Boost", spellId = 1243969 },
         { name = "Spirit", spellId = 8112 },
+        { name = "Test", spellId = 1245244 },
         { name = "Lesser Intellect", spellId = 3166 },
         { name = "Intellect", spellId = 8096 },
         { name = "Agility", spellId = 8115 },
