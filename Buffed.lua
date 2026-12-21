@@ -30,6 +30,9 @@ local cachedCooldownReady = {}
 local cachedFishingNeeded
 local cachedHydrocaneNeeded
 local cachedWeapon
+local role, tree, school, hasTraitPoints
+local selected = {}
+local profileDirty = true
 local whisperRecipients = {}
 local openedDrafts = {}
 local CreateStatusWindow
@@ -105,6 +108,33 @@ local function Known(name)
     return IsSpellKnown and IsSpellKnown(id) or false
 end
 
+-- Match only positive English feature labels in the umbrella tooltip.
+-- Missing/unreadable lines never imply a feature can be placed.
+local campFeatures = {
+    ["Incense Candle"] = "int", ["First Aid Kit"] = "sta", ["Faction Banner"] = "spi",
+    ["Mana Well"] = "mp5", Lodestone = "ap", ["Sharpening Wheel"] = "str",
+    ["Fish Bowl"] = "kings", ["Enchanted Lute"] = "mark", ["Camp Chair"] = "crit",
+}
+local function ReadCamp(index)
+    local get = C_TooltipInfo and C_TooltipInfo.GetUnitBuff
+    if not get then return end
+    local tooltip = get("player", index)
+    if (issecretvalue and issecretvalue(tooltip)) or not tooltip then return end
+    local lines = tooltip.lines
+    if (issecretvalue and issecretvalue(lines)) or type(lines) ~= "table" then return end
+    local features = {}
+    for _, line in ipairs(lines) do
+        if issecretvalue and issecretvalue(line) then return end
+        local value = line.leftText
+        if not (issecretvalue and issecretvalue(value)) and type(value) == "string" then
+            for name, group in pairs(campFeatures) do
+                if value:find(name .. ":", 1, true) then features[group] = name end
+            end
+        end
+    end
+    return features
+end
+
 local function ActiveBuffs()
     -- Forever rejects aura access while secret in combat. Never call either
     -- aura API then; diagnostics may only use the last out-of-combat snapshot.
@@ -134,35 +164,15 @@ local function ActiveBuffs()
         -- Keep the index for looking up a known aura's live tooltip during refresh.
         if spellID then active[spellID] = i
         else active[name] = true end
+        if spellID == 1229741 or (not spellID and name == "Camp Benefits") then
+            local ok, features = pcall(ReadCamp, i)
+            if ok then active.camp = features end
+        end
         details[#details + 1] = name .. " (spell ID: " .. tostring(spellID or "unavailable") .. ")"
     end
     cachedActive, cachedDetails = active, details
     hasAuraSnapshot = true
     return active, details, wellRestedExpiration
-end
-
-local function FindConsumable(buff)
-    if buff.key == "imbue" and not cachedWeapon then return nil end
-    local slots = C_Container and C_Container.GetContainerNumSlots or GetContainerNumSlots
-    local itemID = C_Container and C_Container.GetContainerItemID or GetContainerItemID
-    if not slots or not itemID then return nil end
-    local carried = {}
-    for bag = 0, (NUM_BAG_SLOTS or 4) do
-        for slot = 1, slots(bag) do
-            local id = itemID(bag, slot)
-            if id then carried[id] = true end
-        end
-    end
-    local selected
-    local level = UnitLevel("player")
-    for _, item in ipairs(consumables[buff.key]) do
-        if carried[item.id] and level >= item.level
-            and (not item.weapon or item.weapon == cachedWeapon)
-            and (not selected or item.level > selected.level) then
-            selected = item
-        end
-    end
-    return selected
 end
 
 local function ItemTexture(id, fallback)
@@ -207,8 +217,53 @@ local function HasBuff(active, buff, requiredRank)
             return true
         end
     end
+    if buff.drink then
+        for _, item in ipairs(consumables[buff.key]) do
+            if active[item.effect] then return true end
+        end
+        return buff.alternate and active[buff.alternate]
+    end
     -- A name-only aura has no known rank; keep treating it as sufficient.
     return active[buff.name] or active[buff.alternate] or active[buff.other]
+end
+
+local campConflicts = {
+    mark = "mark", askmark = "mark", arcaneintellect = "int", askarcaneintellect = "int",
+    spirit = "spi", fortitude = "sta", askfortitude = "sta", askkings = "kings",
+}
+local function CampCovers(active, key)
+    return active.camp and active.camp[campConflicts[key]]
+end
+
+local spellGroups = { arcaneintellect = "int", spirit = "spi", fortitude = "sta" }
+local function RefreshItems(active)
+    if profileDirty then
+        role, tree, school, hasTraitPoints = addon.Profile(class)
+        profileDirty = false
+    end
+    local taken = {}
+    if active.camp then
+        for group in pairs(active.camp) do taken[group] = true end
+    end
+    for _, buff in ipairs(buffs) do
+        local key = buff.key
+        local group = addon.scrollGroups[key]
+        if group and HasBuff(active, buff) then taken[group] = true end
+        if buff.key == "askfortitude" and HasBuff(active, buff) then taken.sta = true end
+        if not (buff.item or buff.gear or buff.supplies or buff.reminderOnly) then
+            local rank = HighestKnownRank(buff)
+            knownRanks[key] = rank
+            availability[key] = rank ~= nil or not not Known(buff.name)
+            if spellGroups[key] and availability[key] then taken[spellGroups[key]] = true end
+        end
+    end
+    cachedWeapon = addon.UnenchantedWeapon()
+    RefreshPoison()
+    selected = addon.SelectItems(buffs, role, cachedWeapon, poisonSlot, school, active, taken)
+    for _, buff in ipairs(buffs) do
+        if buff.item or buff.gear or buff.supplies then availability[buff.key] = selected[buff.key] ~= nil
+        elseif buff.reminderOnly then availability[buff.key] = true end
+    end
 end
 
 local function ReadPartyBuffs(getBuff, unit)
@@ -303,10 +358,10 @@ end
 -- Kings is checked before the roster scan. Never suggest Might over active Wisdom.
 local function MissingLesserBlessing(active, request, level)
     if class ~= "WARRIOR" and class ~= "ROGUE" then
-        if HasBuff(active, request.wisdom) then return end
+        if HasBuff(active, request.wisdom) or (active.camp and active.camp.mp5) then return end
         if level >= request.wisdom.level then return request.wisdom end
     end
-    if not HasBuff(active, request.might) then return request.might end
+    if not HasBuff(active, request.might) and not (active.camp and active.camp.ap) then return request.might end
 end
 
 local function RefreshWhisperRecipients(active, breathActive, prefix, slots)
@@ -320,7 +375,8 @@ local function RefreshWhisperRecipients(active, breathActive, prefix, slots)
     local levels, eligible = {}, {}
     for _, buff in ipairs(buffs) do
         local request = buff.whisper
-        if request and (not request.breath or breathActive) and not HasBuff(active, buff) then
+        if request and (not request.breath or breathActive) and not HasBuff(active, buff)
+            and not CampCovers(active, buff.key) then
             local instead
             if request.kingsLevel then
                 if HasBuff(active, request.might) then instead = "Might"
@@ -377,8 +433,7 @@ local function Refresh()
     RefreshWhisperRecipients(active, breathActive, groupPrefix, groupSlots)
     local fishingPole
     cachedFishingNeeded, fishingPole = FishingNeeded()
-    cachedWeapon = addon.UnenchantedWeapon()
-    RefreshPoison()
+    RefreshItems(active)
     -- User verified IsInInstance() returns true, "party" inside a Forever dungeon.
     local inInstance, instanceType = IsInInstance()
     local inDungeon = inInstance and instanceType == "party"
@@ -386,31 +441,28 @@ local function Refresh()
     local visible = 0
     for i, buff in ipairs(buffs) do
         local button = buttons[i]
-        local item = (buff.item or buff.gear or buff.supplies) and FindConsumable(buff)
-        local rank = HighestKnownRank(buff)
-        knownRanks[buff.key] = rank
-        local available
-        if buff.item or buff.gear or buff.supplies then available = item ~= nil
-        elseif buff.reminderOnly then available = true
-        else available = rank ~= nil or not not Known(buff.name) end
-        availability[buff.key] = available
+        local item = selected[buff.key]
+        local rank, available = knownRanks[buff.key], availability[buff.key]
+        local itemChanged = buff.item and not buff.reminderOnly and not buff.poison and button.selectedItem ~= item
         if buff.poison then
             button:SetAttribute("macrotext", item and poisonSlot
                 and ("/use item:" .. item.id .. "\n/use " .. poisonSlot) or nil)
             button.displayName = item and poisonSlot and (item.name .. " (" .. (poisonSlot == 17 and "off hand" or "main hand") .. ")") or buff.name
-        elseif buff.item and not buff.reminderOnly then
+        elseif itemChanged then
+            button.selectedItem = item
             button:SetAttribute("item", item and ("item:" .. item.id) or nil)
             button.displayName = item and item.name or buff.name
         end
         local needed
-        if buff.staffEnchant or buff.key == "imbue" then
+        if buff.drink then needed = item ~= nil -- selection already excludes active effects
+        elseif buff.coating then
             button.displayName = item and item.name or buff.name
-            needed = cachedWeapon == "staves" or buff.key == "imbue" and item ~= nil
+            needed = item ~= nil
         elseif buff.whisper then needed = whisperRecipients[buff.key] ~= nil
         elseif buff.supplies then needed = cachedFishingNeeded
         elseif buff.gear then needed = cachedHydrocaneNeeded
         elseif buff.racial then needed = true -- cooldown-ready reminder, no aura mapping assumed
-        else needed = not HasBuff(active, buff, rank) end
+        else needed = not CampCovers(active, buff.key) and not HasBuff(active, buff, rank) end
         local recipientChanged
         local draft = whisperRecipients[buff.key]
         if buff.whisper then
@@ -429,10 +481,6 @@ local function Refresh()
             recipientChanged = button.partyUnit ~= unit or button.partyRecipient ~= name
             if recipientChanged then button:SetAttribute("unit", unit) end
             button.partyUnit, button.partyRecipient = unit, name
-        end
-        -- Mages who know the spell should never be prompted to spend an Intellect scroll.
-        if needed and available and buff.key == "intellect" and class == "MAGE" and availability.arcaneintellect then
-            needed = false
         end
         if needed and available and buff.fireShieldDamage and FireShieldCoversThorns(active, buff) then
             needed = false
@@ -465,7 +513,7 @@ local function Refresh()
         else
             button:Hide()
         end
-        if recipientChanged and GameTooltip and GameTooltip:IsOwned(button) then
+        if (recipientChanged or itemChanged) and GameTooltip and GameTooltip:IsOwned(button) then
             if button:IsShown() then button:GetScript("OnEnter")(button)
             else GameTooltip:Hide() end
         end
@@ -482,7 +530,12 @@ local function Initialize()
     BuffedDB.enabled = nil -- Retire legacy reminder toggles; keep bar settings.
 
     anchor = CreateFrame("Frame", "BuffedAnchor", UIParent, "SecureHandlerStateTemplate")
-    anchor:SetSize(#buffs * 42 - 4, 20)
+    -- Adding drink families must not widen the clamped drag area.
+    local slots = 0
+    for _, buff in ipairs(buffs) do
+        if not buff.drink then slots = slots + 1 end
+    end
+    anchor:SetSize(slots * 42 - 4, 20)
     anchor:SetMovable(true)
     anchor:SetClampedToScreen(true)
     anchor:RegisterForDrag("LeftButton")
@@ -555,10 +608,8 @@ local function Initialize()
                     or "Fishing pole equipped without a temporary enchant; lure in bags. Check its Fishing skill requirement. Remember your staff! This icon is not clickable.", 1, 1, 1)
             elseif buff.gear then
                 GameTooltip:AddLine("Breath timer active. Equip Hydrocane for 50% longer underwater breath. This icon is not clickable.", 1, 1, 1)
-            elseif buff.key == "imbue" then
-                GameTooltip:AddLine("Your main hand has no temporary enchant. Apply this scroll from your bags. This icon is not clickable.", 1, 1, 1)
-            elseif buff.staffEnchant then
-                GameTooltip:AddLine("Your staff has no temporary enchant. Apply this item from your bags. This icon is not clickable.", 1, 1, 1)
+            elseif buff.coating then
+                GameTooltip:AddLine("Your main hand has no temporary enchant. Apply this item from your bags. This icon is not clickable.", 1, 1, 1)
             elseif buff.worldBuff then
                 GameTooltip:AddLine("World buff missing. Consider heading to town if it's being handed out. This icon is not clickable.", 1, 1, 1)
             elseif buff.reminderOnly then
@@ -569,10 +620,8 @@ local function Initialize()
                 GameTooltip:AddLine("Click to eat. Remain seated for at least 10 seconds for +5% kill XP.", 1, 1, 1)
             elseif buff.key == "sleepingbag" then
                 GameTooltip:AddLine("Well-Rested is missing or has less than 15 minutes left. Click to unroll, then rest inside for at least one minute.", 1, 1, 1)
-            elseif buff.key == "minorArcane" then
-                GameTooltip:AddLine("Click to drink for up to +5 spell damage for 1 hour.", 1, 1, 1)
-            elseif buff.key == "wisdom" then
-                GameTooltip:AddLine("Click to drink for +3 Intellect for 1 hour.", 1, 1, 1)
+            elseif buff.drink then
+                GameTooltip:AddLine("Click to drink this item.", 1, 1, 1)
             elseif buff.item then
                 GameTooltip:AddLine("Missing " .. buff.name .. ". Click to use this scroll on yourself.", 1, 1, 1)
             elseif self.partyRecipient then
@@ -660,8 +709,17 @@ local function HandleCommand(message)
         if not CombatLocked() then
             cachedHydrocaneNeeded = HydrocaneNeeded()
             cachedFishingNeeded = FishingNeeded()
-            cachedWeapon = addon.UnenchantedWeapon()
-            RefreshPoison()
+            RefreshItems(active)
+        end
+        if active[1229741] or active["Camp Benefits"] then
+            local labels = {}
+            for _, name in pairs(active.camp or {}) do labels[#labels + 1] = name end
+            table.sort(labels)
+            AddLine("Camp features" .. (CombatLocked() and " (cached)" or "") .. ": "
+                .. (#labels > 0 and table.concat(labels, ", ") or "unknown"))
+        end
+        if role then
+            AddLine("Consumables: " .. role .. " (" .. tree .. ")" .. (CombatLocked() and " (cached, not live)" or ""))
         end
         if class == "ROGUE" then
             AddLine("Weapon enchants" .. (CombatLocked() and " (cached, not live)" or "") .. ": " .. (poisonState or "unknown"))
@@ -669,14 +727,6 @@ local function HandleCommand(message)
         for _, buff in ipairs(buffs) do
             local available = availability[buff.key]
             local rank = knownRanks[buff.key]
-            if not CombatLocked() then
-                rank = HighestKnownRank(buff)
-                knownRanks[buff.key] = rank
-                if buff.item or buff.gear or buff.supplies then available = FindConsumable(buff) ~= nil
-                elseif buff.reminderOnly then available = true
-                else available = rank ~= nil or not not Known(buff.name) end
-                availability[buff.key] = available
-            end
             local cooldownState
             if buff.cooldown then
                 local ready = CooldownReady(buff, available)
@@ -688,7 +738,7 @@ local function HandleCommand(message)
             AddLine((draft and draft.spell or buff.name) .. (buff.whisper and " (request): " or ": ")
                 .. (available == nil and "availability/learned state unknown"
                     or (buff.supplies and (available and "lure in bags (skill not checked)" or "no supported lure in bags")
-                        or (buff.item or buff.gear) and (available and "usable item in bags" or "no supported usable item")
+                        or (buff.item or buff.gear) and (available and ("usable item in bags: " .. selected[buff.key].name) or "no eligible selection")
                         or buff.reminderOnly and "reminder only"
                         or (available and "learned" or "not learned")))
                 .. (buff.supplies and (cachedFishingNeeded == nil and ", pole/enchant state unknown"
@@ -697,11 +747,10 @@ local function HandleCommand(message)
                         .. (CombatLocked() and " (cached, not live)" or ""))
                     or buff.gear and (cachedHydrocaneNeeded == nil and ", breath/equipment state unknown"
                         or cachedHydrocaneNeeded and ", breath timer active, unequipped" or ", not needed")
-                    or buff.key == "imbue" and (cachedWeapon == nil and ", weapon/enchant state unknown"
+                    or buff.coating and (cachedWeapon == nil and ", weapon/enchant state unknown"
                         or cachedWeapon and (", unenchanted: " .. cachedWeapon) or ", not needed")
-                    or buff.staffEnchant and (cachedWeapon == nil and ", staff/enchant state unknown"
-                        or cachedWeapon == "staves" and ", staff equipped without temporary enchant" or ", not needed")
                     or not hasAuraSnapshot and ", aura unknown"
+                    or (CampCovers(active, buff.key) and ", covered by camp")
                     or (HasBuff(active, buff, rank) and ", active")
                     or (rank and HasBuff(active, buff) and ", lower rank active")
                     or ", missing")
@@ -743,6 +792,14 @@ events:RegisterEvent("PLAYER_REGEN_ENABLED")
 events:RegisterEvent("PLAYER_REGEN_DISABLED")
 events:RegisterEvent("UNIT_AURA")
 events:RegisterEvent("SPELLS_CHANGED")
+-- Cache the profile between talent changes. No per-node event fanout.
+local talentEvents = {
+    PLAYER_TALENT_UPDATE = true, CHARACTER_POINTS_CHANGED = true,
+    TRAIT_CONFIG_UPDATED = true, TRAIT_CONFIG_LIST_UPDATED = true,
+    ACTIVE_TALENT_GROUP_CHANGED = true, ACTIVE_COMBAT_CONFIG_CHANGED = true,
+    TRAIT_TREE_CURRENCY_INFO_UPDATED = true,
+}
+for event in pairs(talentEvents) do pcall(events.RegisterEvent, events, event) end
 events:RegisterEvent("SPELL_UPDATE_COOLDOWN")
 events:RegisterEvent("BAG_UPDATE_DELAYED")
 events:RegisterEvent("PLAYER_LEVEL_UP")
@@ -759,6 +816,10 @@ events:RegisterEvent("UNIT_INVENTORY_CHANGED")
 events:RegisterEvent("GROUP_ROSTER_UPDATE")
 events:RegisterEvent("UNIT_CONNECTION")
 local function HandleEvent(_, event, unit)
+    if talentEvents[event] or event == "PLAYER_ENTERING_WORLD"
+        or (event == "SPELLS_CHANGED" and not hasTraitPoints) then
+        profileDirty = true
+    end
     if event == "PLAYER_REGEN_DISABLED" then combatEventActive = true
     elseif event == "PLAYER_REGEN_ENABLED" then combatEventActive = false end
     if event == "PLAYER_ENTERING_WORLD" then

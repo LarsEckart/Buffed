@@ -7,5 +7,7 @@
 
 Reminders.lua
 Items.lua
+Drinks.lua
 Conditions.lua
+Recommendations.lua
 Buffed.lua

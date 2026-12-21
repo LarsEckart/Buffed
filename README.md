@@ -9,14 +9,15 @@ and extract its `Buffed` folder into `Interface/AddOns`. Enable it in the AddOns
 list, then log in or `/reload`. Missing buffs appear near the center of your screen.
 Click a spell or item icon to buff yourself, even with another unit targeted.
 The party-capable spell icons described below can also buff a teammate.
-Camp Benefits, world buffs, Hydrocane, Fishing lure, Weightstone, Mana Oil, Wizard Oil, and Mage imbue scrolls are not clickable.
+Camp Benefits, world buffs, Hydrocane, fishing lures, and weapon coatings (except Rogue poisons) are not clickable.
 
 ## Reminders
 
-**All classes** get XP food, Intellect, Agility, and Protection scrolls,
-Cozy Sleeping Bag, Hydrocane, and Camp Benefits reminders when their
-prerequisites are met. Item reminders require a supported, usable item in your
-bags; Camp Benefits needs no item.
+**All classes** get reminders for supported items in their bags that meet
+their level requirement. Buffed uses the talent tree with the most points
+in your active talent group to choose food, scrolls, elixirs, flasks and
+weapon buffs. Ties, unspent builds and unavailable data use class defaults.
+Check your profile with `/buffed status`.
 
 **Skyborne** characters get **Skysight** when learned and off cooldown. Click for
 its 30-second speed boost; like other reminders, it stays hidden while mounted.
@@ -41,11 +42,13 @@ combat in parties, not raids; Buffed doesn't check spell range.
 **Demon Skin** (Warlock), **Frost Armor**, **Inner Fire**, **Shadowguard**,
 and **Thorns** are self-only reminders. Thorns hides when Fire Shield deals at least as much
 damage as your Thorns; if its tooltip can't be read, Buffed uses Fire Shield's
-base damage. Mages who know Arcane Intellect aren't prompted to use scrolls.
+base damage. Mages who know Arcane Intellect aren't prompted to use Intellect
+scrolls or Elixir of Wisdom.
 
 - **Camp Benefits** — appears when the umbrella buff is missing, regardless of
-  carried items. This icon cannot refresh the buff; visit a camp. Individual
-  camp benefits are not checked.
+  carried items. Visit a camp to refresh it. Buffed checks the active buff’s
+  tooltip for individual benefits and skips conflicting requests, self-buffs
+  and consumables. It won't ask you to place camp features.
 - **World buffs** — reminders for missing Rallying Cry of the Dragonslayer
   (Onyxia) and Warchief's Blessing (Rend). Both hide inside raid instances,
   but being in a raid group outside the instance doesn't hide them.
@@ -57,25 +60,18 @@ base damage. Mages who know Arcane Intellect aren't prompted to use scrolls.
   Supported items include Roasted Boar Meat, Brilliant Smallfish, Boiled Clams,
   Rockscale Cod, Goldthorn Tea, and XP-granting smoothies.
   Not all food, drinks, or Well Fed buffs qualify.
-  Selects the carried food/drink with the highest level
-  requirement you meet; equal-level ties use a fixed order, not stat bonuses.
-  Recognized XP-bearing Well Fed variants count even when they also grant stats.
-- **Scroll of Spirit** — Mages, Warlocks, and Priests can click to use the
-  highest usable rank in their bags (I–IV). Hidden while Spirit, Divine
-  Spirit, or Prayer of Spirit is active.
-- **Minor Arcane Elixir** — Mages, Warlocks and Priests can click to drink
-  a carried elixir when its one-hour spell damage buff is missing.
-- **Elixir of Wisdom** — Mages and Warlocks level 10+ can click to drink
-  a carried elixir. Hidden during Lesser Intellect, Arcane Intellect (any
-  rank), or Arcane Brilliance.
-- **Scroll of Intellect** — uses your highest usable rank (I–IV); hidden when
-  you already have Intellect or Arcane Brilliance.
-- **Scroll of Agility** — uses the highest usable rank (I–IV) in your bags.
-  Hidden while an Agility scroll buff is active.
-- **Scroll of Stamina** — uses the highest usable rank (I–IV) in your bags.
-  Hidden while a Stamina scroll buff is active.
-- **Scroll of Protection** — uses the highest usable rank (I–IV) in your bags.
-  Hidden while the scroll's Armor buff is active.
+  Buffed prefers useful stats, then higher level requirements. Below 60,
+  even an item with no useful stat can be suggested for XP. Recognized
+  XP-bearing Well Fed variants hide the reminder.
+- **Scrolls** — click to use the highest eligible rank (I–IV) of each useful
+  stat: Strength, Agility, Intellect, Spirit, Stamina or Protection (Armor).
+  A learned or active Arcane Intellect, Divine Spirit or Fortitude takes
+  priority over consumables for that stat.
+- **Elixirs and flasks** — click to drink the suggested item. Scrolls and
+  elixirs compete for the same stats. For example, an active Elixir of the
+  Sages covers both Intellect and Spirit. Buffed won't suggest replacing
+  a weaker active effect. School-specific elixirs require a matching talent
+  tree. Flasks have one separate slot; an active supported flask hides it.
 - **Hydrocane** — appears at level 27+ when carried in your bags, not equipped,
   and your breath timer is active. Equip it manually for 50% longer underwater
   breath. Hides once equipped or the breath bar disappears, without needing to
@@ -104,17 +100,12 @@ base damage. Mages who know Arcane Intellect aren't prompted to use scrolls.
   Supports Shiny Bauble, Nightcrawlers, Bright Baubles, Aquadynamic Fish
   Attractor/Lens, and Flesh Eating Worm. Not clickable; Fishing skill is not
   checked. A handy reminder to switch back to your staff!
-- **Mage imbue scrolls** — shows one carried scroll for an unenchanted
-  main-hand staff, dagger, or one-handed sword. Picks the highest required
-  level you can use, not a preferred spell school. Apply it from your bags.
-- **Weightstone** — shows the strongest carried stone your level allows when
-  your main-hand staff has no temporary enchant. Supports Rough, Coarse,
-  Heavy, Solid, and Dense.
-- **Mana Oil and Wizard Oil** — each shows the strongest supported oil you carry
-  and meet the level requirement for. Supports Minor and Lesser Mana Oil, and
-  Minor, Lesser, and standard Wizard Oil. Like Weightstone, they appear only
-  for an unenchanted main-hand staff. All three can appear together; applying
-  any temporary enchant hides them all.
+- **Weapon buffs** — one suggestion for an unenchanted main hand. Apply it
+  manually from your bags. Melee profiles get Weightstones for staves and
+  maces, Sharpening Stones for axes, swords and daggers, or an Elemental
+  Sharpening Stone. Casters and healers get Mana Oil or Wizard Oil, including
+  Brilliant ranks. Hunters get neither. Compatible Mage imbue scrolls and
+  main-hand Rogue poisons take priority over generic coatings.
 - **Cozy Sleeping Bag** — appears when you carry the bag and Well-Rested is
   missing or has less than 15 minutes left. Click to unroll, then rest inside
   for at least one minute.

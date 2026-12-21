@@ -561,6 +561,17 @@ do
     assert(not draftButton("spell_magic_magearmor"), "level 19 cannot offer Kings")
     local blessing = assert(draftButton("spell_holy_sealofwisdom"))
     assert(blessing.shown)
+    -- Only read positive labels on the verified umbrella, never infer from its name alone.
+    active = { { name = "Camp Benefits", spellId = 1229741 } }
+    C_TooltipInfo = { GetUnitBuff = function()
+        return { lines = { { leftText = "Enchanted Lute: Armor increased." },
+            { leftText = "First Aid Kit: Stamina increased." }, { leftText = "Mana Well: Restores mana." } } }
+    end }
+    event("UNIT_AURA", "player")
+    assert(not mark.shown and intellect.shown and not fortitude.shown and not blessing.shown)
+    active, C_TooltipInfo = {}, nil
+    event("UNIT_AURA", "player")
+    assert(mark.shown and intellect.shown and fortitude.shown and blessing.shown)
     for _, case in ipairs({
         { 14, "Wisdom", "spell_holy_sealofwisdom", 19742, 25918 },
         { 13, "Might", "spell_holy_fistofjustice", 19834, 25782 },
@@ -695,6 +706,11 @@ assert(not fishing.shown)
 
 -- Weightstone selects the strongest eligible carried rank for an unenchanted main-hand staff.
 do
+    local priestFrames, priestClass, priestCommand, priestAnchor = frames, UnitClass, SlashCmdList.BUFFED, BuffedAnchor
+    frames = {}
+    function UnitClass() return "Warrior", "WARRIOR" end
+    loadAddon()
+    event("PLAYER_ENTERING_WORLD")
     local itemTypes = { [7710] = "Staves", [6256] = "Fishing Poles" }
     function GetItemInfoInstant(id)
         recordScan()
@@ -761,6 +777,20 @@ do
     bags[0] = {}
     event("BAG_UPDATE_DELAYED")
     assert(not weightstone.shown)
+    itemTypes[7710] = "One-Handed Swords"
+    bags[0] = { 12643, 2862, 2863, 2871, 7964, 12404, 18262 }
+    for _, rank in ipairs({ {1, 2862}, {5, 2863}, {15, 2871}, {25, 7964}, {35, 12404}, {50, 18262} }) do
+        level = rank[1]
+        event("PLAYER_LEVEL_UP")
+        local found
+        for _, frame in ipairs(frames) do
+            if frame.shown and frame.icon and frame.icon.SetTextureArgs[1] == 100000 + rank[2] then found = frame end
+        end
+        assert(found and not found.type and not weightstone.shown)
+    end
+    frames, UnitClass, SlashCmdList.BUFFED, BuffedAnchor = priestFrames, priestClass, priestCommand, priestAnchor
+    itemTypes[7710], bags[0] = "Staves", {}
+    event("PLAYER_EQUIPMENT_CHANGED")
     local mana, wizard
     for _, frame in ipairs(frames) do
         if frame.displayName == "Mana Oil" then mana = frame end
@@ -770,11 +800,11 @@ do
     for _, frame in ipairs({ mana, wizard }) do
         assert(not frame.type and not frame.item and not frame.spell)
     end
-    bags[0] = { 12643, 20744, 20745, 20746, 20747, 20750 }
+    bags[0] = { 12643, 20744, 20745, 20746, 20747, 20750, 20749 }
     for _, ranks in ipairs({
         { 4 }, { 5, nil, 20744 }, { 19, nil, 20744 },
-        { 20, 20745, 20744 }, { 29, 20745, 20744 }, { 30, 20745, 20746 },
-        { 39, 20745, 20746 }, { 40, 20747, 20750 },
+        { 20, nil, 20744 }, { 29, nil, 20744 }, { 30, nil, 20746 },
+        { 39, nil, 20746 }, { 40, nil, 20750 }, { 44, nil, 20750 }, { 45, nil, 20749 },
     }) do
         level = ranks[1]
         event("PLAYER_LEVEL_UP")
@@ -785,20 +815,29 @@ do
         check(mana, ranks[2])
         check(wizard, ranks[3])
     end
-    assert(mana.displayName == "Lesser Mana Oil" and wizard.displayName == "Wizard Oil")
+    assert(wizard.displayName == "Brilliant Wizard Oil")
+    bags[0] = { 20745, 20747, 20748 }
+    for _, rank in ipairs({ {20, 20745}, {40, 20747}, {45, 20748} }) do
+        level = rank[1]
+        event("PLAYER_LEVEL_UP")
+        assert(mana.shown and mana.icon.SetTextureArgs[1] == 100000 + rank[2] and not wizard.shown)
+    end
+    bags[0] = { 20748, 20749 }
     for _, state in ipairs({ true, false }) do
         enchanted = state
         event("UNIT_INVENTORY_CHANGED", "player")
-        assert(mana.shown == not state and wizard.shown == not state and weightstone.shown == not state)
+        assert(not mana.shown and wizard.shown == not state)
     end
     enchants = {}
     event("UNIT_INVENTORY_CHANGED", "player")
     assert(not mana.shown and not wizard.shown and not weightstone.shown)
     enchants = nil
+    bags[0] = { 20744, 287979 }
+    event("BAG_UPDATE_DELAYED")
+    assert(wizard.shown and wizard.icon.SetTextureArgs[1] == 387979)
     bags[0] = { 20745, 20746 }
     event("BAG_UPDATE_DELAYED")
-    assert(mana.shown and wizard.shown and not weightstone.shown)
-    assert(mana.displayName == "Minor Mana Oil" and wizard.displayName == "Lesser Wizard Oil")
+    assert(not mana.shown and wizard.shown and wizard.displayName == "Lesser Wizard Oil")
     level, mainHand, bags[0], GetItemInfoInstant = 22, nil, {}, nil
     event("PLAYER_EQUIPMENT_CHANGED")
     assert(not mana.shown and not wizard.shown)
@@ -1062,7 +1101,7 @@ for _, entry in ipairs({ { 6290, 1 }, { 787, 1 }, { 4592, 5 },
     { 250076, 35 },
     { 20452, 45 }, { 249876, 45 }, { 250066, 45 }, { 250067, 45 }, { 250068, 45 },
     { 250069, 45 }, { 250070, 45 }, { 250071, 45 }, { 250072, 45 }, { 250075, 45 },
-    { 250081, 45 } }) do
+    { 250081, 45 }, { 263509, 5 }, { 263512, 5 }, { 286152, 35 }, { 8957, 45 }, { 267341, 55 } }) do
     local id, requiredLevel = entry[1], entry[2]
     bags[0] = { id }
     if requiredLevel > 1 then
@@ -1090,7 +1129,7 @@ event("BAG_UPDATE_DELAYED")
 assert(food.item == "item:12210", "prefer highest usable level, excluding level-25 food at level 22")
 level = 25
 event("BAG_UPDATE_DELAYED")
-assert(food.item == "item:8364", "prefer newly usable higher-level food")
+assert(food.item == "item:12210", "prefer Intellect over higher-level Attack Power on a priest")
 bags[0] = { 2683, 2681 }
 event("BAG_UPDATE_DELAYED")
 assert(food.item == "item:2683", "fall back to the highest remaining usable food")
@@ -1182,10 +1221,16 @@ local function checkScrollRanks(auraName, ranks)
     event("BAG_UPDATE_DELAYED")
     assert(not scroll.shown and scroll.item == nil, auraName)
 end
-checkScrollRanks("Agility", { { id = 3012, level = 10, aura = 8115 }, { id = 1477, level = 25, aura = 8116 },
-    { id = 4425, level = 40, aura = 8117 }, { id = 10309, level = 55, aura = 12174 } })
+
+bags[0] = { 1180 }
+event("BAG_UPDATE_DELAYED")
+for _, frame in ipairs(frames) do
+    assert(not (frame.shown and frame.item == "item:1180"), "prefer learned Fortitude")
+end
+learned["Power Word: Fortitude"] = false
 checkScrollRanks("Stamina", { { id = 1180, level = 5, aura = 8099 }, { id = 1711, level = 20, aura = 8100 },
     { id = 4422, level = 35, aura = 8101 }, { id = 10307, level = 50, aura = 12178 } })
+learned["Power Word: Fortitude"] = true
 checkScrollRanks("Armor", { { id = 3013, level = 1, aura = 8091 }, { id = 1478, level = 15, aura = 8094 },
     { id = 4421, level = 30, aura = 8095 }, { id = 10305, level = 45, aura = 12175 } })
 GetContainerNumSlots = C_Container.GetContainerNumSlots
@@ -1307,7 +1352,7 @@ for _, frame in ipairs(frames) do
     end
     if frame.type then secureButtons = secureButtons + 1 end
 end
-assert(secureButtons == 9 and mark and thorns and druidFood and druidCamp,
+assert(secureButtons == 11 + 14 and mark and thorns and druidFood and druidCamp,
     "druid scope includes Mark, Thorns, and all shared reminders")
 assert(frames[1].events.SPELL_UPDATE_COOLDOWN) -- Still needed for Skysight.
 assert(druidCamp.shown)
@@ -1611,6 +1656,13 @@ for _, classToken in ipairs({ "PRIEST", "DRUID", "WARRIOR", "MAGE", "ROGUE",
         assert((imbue ~= nil) == (classToken == "MAGE"))
         if imbue then
             assert(imbue.shown and not imbue.type and not imbue.item)
+            bags[0][5] = 20744
+            event("BAG_UPDATE_DELAYED")
+            assert(imbue.shown)
+            for _, frame in ipairs(frames) do
+                assert(not (frame.shown and frame.displayName == "Minor Wizard Oil"))
+            end
+            bags[0][5] = nil
             level = 4
             event("BAG_UPDATE_DELAYED")
             assert(not imbue.shown)
@@ -1636,6 +1688,25 @@ for _, classToken in ipairs({ "PRIEST", "DRUID", "WARRIOR", "MAGE", "ROGUE",
             event("BAG_UPDATE_DELAYED")
             assert(not imbue.shown)
         end
+        subtype, level, bags[0] = "Staves", 5, { 20744 }
+        event("BAG_UPDATE_DELAYED")
+        local oil
+        for _, frame in ipairs(frames) do
+            if frame.displayName == "Minor Wizard Oil" or frame.displayName == "Wizard Oil" then oil = frame end
+        end
+        local caster = classToken == "MAGE" or classToken == "WARLOCK" or classToken == "PRIEST"
+        assert(oil and oil.shown == caster and not oil.type)
+        for _, weapon in ipairs({ "Daggers", "One-Handed Swords", "One-Handed Maces" }) do
+            subtype = weapon
+            event("PLAYER_EQUIPMENT_CHANGED")
+            assert(oil.shown == caster)
+        end
+        enchanted = true
+        event("UNIT_INVENTORY_CHANGED", "player")
+        assert(not oil.shown)
+        enchanted, subtype = false, "Fishing Poles"
+        event("PLAYER_EQUIPMENT_CHANGED")
+        assert(not oil.shown)
         mainHand, level, bags[0], GetItemInfoInstant = nil, 60, {}, nil
         event("PLAYER_EQUIPMENT_CHANGED")
     end
@@ -1662,9 +1733,29 @@ for _, classToken in ipairs({ "PRIEST", "DRUID", "WARRIOR", "MAGE", "ROGUE",
     end
     local usesWisdom = classToken == "MAGE" or classToken == "WARLOCK"
     local usesSpirit = usesWisdom or classToken == "PRIEST"
-    assert(#itemButtons == 6 + (usesWisdom and 1 or 0) + (usesSpirit and 2 or 0))
+    assert(#itemButtons == 8 + 14, "shared item buttons plus drink families")
+    if classToken == "WARRIOR" then
+        checkScrollRanks("Agility", { { id = 3012, level = 10, aura = 8115 }, { id = 1477, level = 25, aura = 8116 },
+            { id = 4425, level = 40, aura = 8117 }, { id = 10309, level = 55, aura = 12174 } })
+        checkScrollRanks("Strength", { { id = 954, level = 10, aura = 8118 }, { id = 2289, level = 25, aura = 8119 },
+            { id = 4426, level = 40, aura = 8120 }, { id = 10310, level = 55, aura = 12179 } })
+    end
     assert(sharedCamp and sharedCamp.shown)
     if usesSpirit then
+        checkScrollRanks("Arcane Elixir", {
+            { id = 247754, level = 1, aura = 1245244 }, { id = 250342, level = 25, aura = 1250971 },
+            { id = 9155, level = 37, aura = 11390 }, { id = 13454, level = 47, aura = 17539 },
+        })
+        checkScrollRanks("Lesser Arcane Elixir", { { id = 217398, level = 28, aura = 439959 } })
+        bags[0] = { 217398, 250342 }
+        event("BAG_UPDATE_DELAYED")
+        local lesser
+        for _, button in ipairs(itemButtons) do
+            if button.item == "item:250342" then lesser = button end
+        end
+        assert(lesser and lesser.shown)
+        bags[0] = {}
+        event("BAG_UPDATE_DELAYED")
         checkScrollRanks("Spirit", {
             { id = 1181, level = 1, aura = 8112 }, { id = 1712, level = 15, aura = 8113 },
             { id = 4424, level = 30, aura = 8114 }, { id = 10306, level = 45, aura = 12177 },
@@ -1690,7 +1781,7 @@ for _, classToken in ipairs({ "PRIEST", "DRUID", "WARRIOR", "MAGE", "ROGUE",
             if button.item == "item:3383" then elixir = button end
         end
         assert(elixir and elixir.shown and elixir.displayName == "Elixir of Wisdom")
-        for _, id in ipairs({ 3166, 1459, 1460, 1461, 10156, 10157, 23028 }) do
+        for _, id in ipairs({ 3166, 1459, 1460, 1461, 10156, 10157, 23028, 8096, 8097, 8098, 12176 }) do
             active = { { spellId = id, name = "Test" } }
             event("UNIT_AURA", "player")
             assert(not elixir.shown)
@@ -1723,18 +1814,20 @@ for _, classToken in ipairs({ "PRIEST", "DRUID", "WARRIOR", "MAGE", "ROGUE",
         assert(frostArmor.shown)
         level = 60
     end
+    level = 59 -- even food with no relevant stat can still earn XP
     bags[0] = { 2681, 955, 211527, 3012, 3013, 1180, 3383, 1181, 247754 }
     event("BAG_UPDATE_DELAYED")
     local selected = {}
     for _, button in ipairs(itemButtons) do
-        assert(button.shown and button.unit == "player")
-        selected[button.item] = true
+        assert(button.unit == "player")
+        if button.shown then selected[button.item] = true end
     end
     assert(not not selected["item:1181"] == usesSpirit)
-    assert(not not selected["item:247754"] == usesSpirit)
-    assert(not not selected["item:3383"] == usesWisdom)
-    assert(selected["item:2681"] and selected["item:955"] and selected["item:211527"]
-        and selected["item:3012"] and selected["item:3013"] and selected["item:1180"])
+    assert(not not selected["item:247754"] == (usesSpirit or classToken == "SHAMAN"))
+    assert(not selected["item:3383"], "prefer a carried Intellect scroll to Lesser Intellect")
+    assert(not not selected["item:955"] == usesSpirit)
+    assert(not not selected["item:3012"] == not usesSpirit)
+    assert(selected["item:2681"] and selected["item:211527"] and selected["item:3013"] and selected["item:1180"])
     active = { { name = "Well Fed XP Boost", spellId = 1243969 },
         { name = "Spirit", spellId = 8112 },
         { name = "Test", spellId = 1245244 },
@@ -2027,4 +2120,264 @@ assert(poison.macrotext == "/use item:2892\n/use 17")
 level = 29
 event("PLAYER_LEVEL_UP")
 assert(poison.macrotext == "/use item:6949\n/use 17")
+-- Main-hand poison has priority; there is never a second suggestion for the slot.
+do
+    function GetItemInfoInstant(id) recordScan(); return id, "Weapon", "Daggers" end
+    enchants, enchanted, bags[0] = nil, false, { 6947, 7964 }
+    event("BAG_UPDATE_DELAYED")
+    assert(poison.shown)
+    local stone
+    for _, frame in ipairs(frames) do
+        if frame.displayName == "Sharpening Stone" then stone = frame end
+    end
+    assert(stone and not stone.shown)
+    bags[0] = { 7964 }
+    event("BAG_UPDATE_DELAYED")
+    assert(not poison.shown and stone.shown)
+end
+
+-- Forever headers: shuffled currency rows, multiple groups per tree, and
+-- multiple configs. Never derive spec from tree ID, position or loadout name.
+do
+    frames, active, learned, BuffedDB, bags = {}, {}, {}, nil, {}
+    local class, reads, alternate = "MAGE", 0, 100
+    local names = { "Arcane", "Fire", "Frost" }
+    local points, split, broken = { 2, 0, 3 }, false, false
+    function UnitClass() return class, class end
+    C_SpecializationInfo = {
+        GetActiveSpecGroup = function() recordScan(); return 2 end,
+        GetCombatConfigIDForSpecGroup = function(group) assert(group == 2); return 100 end,
+    }
+    C_ClassTalents = { GetActiveConfigID = function() return alternate end }
+    C_Traits = {
+        GetConfigInfo = function(id)
+            recordScan(); reads = reads + 1
+            if broken and id == 100 then error("config unavailable") end
+            return { treeIDs = split and { 33, 42 } or { 42 } }
+        end,
+        GetGroupDisplayInfoByTreeID = function(id)
+            local frost = { groupID = 77, displayName = names[3] }
+            if id == 33 then return { frost } end
+            return { { groupID = 13, displayName = names[2] }, { groupID = 92, displayName = names[1] },
+                not split and frost or nil }
+        end,
+        GetGroupCurrencyInfo = function(id, ids)
+            assert(#ids == 3)
+            local function row(group, n)
+                return { traitNodeGroupID = group, currencyInfos = { { spent = n } } }
+            end
+            if id == 200 then return { row(13, 5) } end
+            return { row(77, points[3]), row(92, points[1]), row(13, points[2]) }
+        end,
+    }
+    local function expect(profile)
+        SlashCmdList.BUFFED("status")
+        for _, frame in ipairs(frames) do
+            if frame.HighlightTextArgs then
+                assert(frame.SetTextArgs[1]:find("Consumables: " .. profile, 1, true), profile)
+                return
+            end
+        end
+        error("missing status")
+    end
+    loadAddon()
+    event("PLAYER_ENTERING_WORLD")
+    expect("caster (Frost)")
+    event("UNIT_AURA", "player"); event("BAG_UPDATE_DELAYED"); event("PLAYER_STOPPED_MOVING")
+    event("SPELLS_CHANGED")
+    assert(reads == 1)
+    alternate, points = 200, { 3, 0, 3 }
+    event("TRAIT_CONFIG_UPDATED")
+    expect("caster (class fallback)")
+    points = { 0, 0, 0 }
+    event("ACTIVE_COMBAT_CONFIG_CHANGED")
+    expect("caster (Fire)")
+    broken = true
+    event("ACTIVE_TALENT_GROUP_CHANGED")
+    expect("caster (Fire)")
+    alternate, broken = 100, false
+    local hidden = {}
+    function issecretvalue(v) return v == hidden end
+    points = { hidden, 1, 3 }
+    local before = reads
+    event("TRAIT_TREE_CURRENCY_INFO_UPDATED")
+    expect("caster (class fallback)")
+    assert(reads == before + 1)
+    issecretvalue = nil
+    class, names, split = "DRUID", { "Balance", "Feral Combat", "Restoration" }, true
+    frames, BuffedDB, points = {}, nil, { 2, 0, 3 }
+    loadAddon()
+    event("PLAYER_ENTERING_WORLD")
+    expect("healer (Restoration)")
+    before, combat = reads, true
+    event("PLAYER_REGEN_DISABLED")
+    points = { 5, 0, 3 }
+    event("TRAIT_CONFIG_UPDATED")
+    expect("healer (Restoration) (cached, not live)")
+    assert(reads == before)
+    combat = false
+    event("PLAYER_REGEN_ENABLED")
+    expect("caster (Balance)")
+    C_Traits, C_ClassTalents, C_SpecializationInfo = nil, nil, nil
+end
+
+-- Dominant-tree changes rescore the same bags. Ties, empty and unreadable
+-- talent data must all preserve the class fallback. Never query in combat.
+do
+    frames, active, learned, BuffedDB = {}, {}, {}, nil
+    function UnitClass() return "Druid", "DRUID" end
+    function GetItemInfoInstant(id) recordScan(); return id, "Weapon", "Staves" end
+    local points, reads = { 0, 0, 0 }, 0
+    function GetNumTalentTabs() recordScan(); reads = reads + 1; return 3 end
+    function GetTalentTabInfo(i)
+        local names = { "Balance", "Feral Combat", "Restoration" }
+        return names[i], 100, points[i]
+    end
+    level, bags[0] = 60, { 20452, 13933, 249870, 20748, 20749, 12643, 954, 1181 }
+    loadAddon()
+    event("PLAYER_ENTERING_WORLD")
+    local function expect(foodID, weaponName, scrollID)
+        local foodOK, weaponOK, scrollOK
+        for _, frame in ipairs(frames) do
+            if frame.shown then
+                if frame.item == "item:" .. foodID then foodOK = true end
+                if frame.item == "item:954" or frame.item == "item:1181" then
+                    assert(frame.item == "item:" .. scrollID)
+                    scrollOK = true
+                end
+                if frame.displayName == "Dense Weightstone" or frame.displayName == "Brilliant Wizard Oil"
+                    or frame.displayName == "Brilliant Mana Oil" then
+                    assert(frame.displayName == weaponName)
+                    weaponOK = true
+                end
+            end
+        end
+        assert(foodOK and weaponOK and scrollOK, weaponName)
+    end
+    expect(20452, "Dense Weightstone", 954)
+    points = { 20, 1, 4 }
+    event("PLAYER_TALENT_UPDATE")
+    expect(13933, "Brilliant Wizard Oil", 1181)
+    local previous = reads
+    combat = true
+    event("PLAYER_REGEN_DISABLED")
+    points = { 1, 0, 35 }
+    event("CHARACTER_POINTS_CHANGED")
+    SlashCmdList.BUFFED("status")
+    assert(reads == previous)
+    combat = false
+    event("PLAYER_REGEN_ENABLED")
+    expect(249870, "Brilliant Mana Oil", 1181)
+    points = { 20, 0, 20 }
+    event("SPELLS_CHANGED")
+    expect(20452, "Dense Weightstone", 954)
+    function GetTalentTabInfo() error("unavailable") end
+    event("PLAYER_TALENT_UPDATE")
+    expect(20452, "Dense Weightstone", 954)
+    bags[0] = { 249870 }
+    event("BAG_UPDATE_DELAYED")
+    for _, frame in ipairs(frames) do assert(frame.item ~= "item:249870", "no XP-only pick at 60") end
+end
+-- Phase 2: conflicts must survive consumption of the last copy, and a
+-- blocked hybrid must not crowd out an independent lower-scoring choice.
+do
+    local class, tree = "WARRIOR", "Arms"
+    function UnitClass() return class, class end
+    function GetNumTalentTabs() recordScan(); return 1 end
+    function GetTalentTabInfo() recordScan(); return tree, 0, 20 end
+    local function start(token, spec)
+        class, tree = token, spec
+        frames, active, learned, BuffedDB, bags, level = {}, {}, {}, nil, {}, 60
+        loadAddon()
+        event("PLAYER_ENTERING_WORLD")
+    end
+    local function expect(items, effects, ...)
+        bags[0], active = items, {}
+        for _, id in ipairs(effects) do
+            active[#active + 1] = type(id) == "string" and id or { name = "Test", spellId = id }
+        end
+        event("BAG_UPDATE_DELAYED")
+        local wanted = {}
+        for _, id in ipairs({ ... }) do wanted["item:" .. id] = true end
+        for _, frame in ipairs(frames) do
+            if frame.shown and frame.type == "item" then
+                assert(frame.unit == "player" and wanted[frame.item], "unexpected " .. tostring(frame.item))
+                wanted[frame.item] = nil
+            end
+        end
+        assert(not next(wanted), "missing " .. tostring(next(wanted)))
+    end
+    start("WARRIOR", "Arms")
+    expect({ 2454, 954, 3391, 2457, 3383, 13511 }, {}, 3391, 2457)
+    expect({ 2454, 954, 3391 }, { 8118 })
+    expect({ 954, 3391 }, { 2367 })
+    expect({ 954, 3391 }, { "Lesser Strength" })
+    expect({ 954, 3391 }, { 999999 }, 3391)
+    expect({ 250351, 13452, 9187 }, {}, 250351, 9187)
+    expect({ 250351, 9206, 3012 }, { 17538 }, 9206)
+    expect({ 250350, 954, 3012 }, {}, 250350)
+    expect({ 954, 3012 }, { 1250985 })
+    expect({ 13453, 954, 1180 }, { 21564 }, 954)
+    expect({ 2458, 3013, 250329 }, {}, 250329)
+    expect({ 2458, 3013, 250329 }, { 3220 }, 2458)
+    expect({ 12820, 246948, 247755, 20004 }, { 17038 }, 247755, 20004)
+    expect({ 3383, 250337, 250338, 250348, 250333, 250341, 13512 }, {})
+    level = 49
+    expect({ 13510, 274273, 250351 }, {})
+    level = 50
+    expect({ 13510, 274273, 2458 }, {}, 13510, 2458)
+    level = 55
+    expect({ 274276 }, {}, 274276)
+    for _, aura in ipairs({ 17626, 17627, 17628, 17629, 1293740, 1293741, 1293742, 1293743 }) do
+        expect({ 13510, 274273, 2454 }, { aura }, 2454)
+    end
+    start("MAGE", "Fire")
+    expect({ 13510, 13511, 13512, 13454, 6373, 17708, 9264 }, {}, 13512, 13454, 6373)
+    expect({ 13512, 13454, 6373 }, { 17628, 7844 }, 13454)
+    expect({ 250328, 250337, 955, 1181, 13447 }, {}, 13447)
+    expect({ 13447, 955, 1181 }, { 1250989 }, 1181)
+    expect({ 250336, 3382, 250339 }, {}, 250336)
+    expect({ 250336, 3382, 250339 }, { 1250948 }, 3382)
+    expect({ 250336, 3382, 250339 }, { 1250932 })
+    learned["Arcane Intellect"] = true
+    expect({ 250328, 250337, 955, 1181, 13447 }, {}, 1181)
+    local calls = 0
+    C_TooltipInfo = { GetUnitBuff = function(unit, index)
+        recordScan()
+        assert(unit == "player" and index == 2)
+        calls = calls + 1
+        return { lines = { { leftText = "Incense Candle: Intellect increased by 25.\nFaction Banner: Spirit increased by 32." },
+            { leftText = "Mana Well: Restores 29 Mana every 5 seconds." } } }
+    end }
+    expect({ 1181, 250341, 250344, 13454 }, { 22888, 1229741 }, 13454)
+    assert(calls == 1)
+    for _, frame in ipairs(frames) do
+        if frame.spell == "Arcane Intellect" then assert(not frame.shown) end
+    end
+    combat = true
+    event("PLAYER_REGEN_DISABLED")
+    SlashCmdList.BUFFED("status")
+    assert(calls == 1)
+    combat = false
+    C_TooltipInfo = nil
+    event("PLAYER_REGEN_ENABLED")
+    expect({ 1181, 250341 }, { 1229741 }, 1181, 250341)
+    local hidden = "Faction Banner: Spirit increased by 32."
+    function issecretvalue(value) return value == hidden end
+    C_TooltipInfo = { GetUnitBuff = function() return { lines = { { leftText = hidden } } } end }
+    expect({ 1181 }, { 1229741 }, 1181)
+    C_TooltipInfo, issecretvalue = nil, nil
+    start("DRUID", "Restoration")
+    expect({ 13512, 13511, 250330, 250333, 247754, 250343 }, {}, 13511, 250333)
+    expect({ 250330, 250333 }, { 1250924 })
+    start("PALADIN", "Retribution")
+    expect({ 21546, 6373, 13454, 9206 }, {}, 21546, 9206)
+    start("WARRIOR", "Arms")
+    C_TooltipInfo = { GetUnitBuff = function() return { lines = {
+        { leftText = "Sharpening Wheel: Strength increased." }, { leftText = "Camp Chair: Critical strike chance increased." },
+        { leftText = "Lodestone: Melee Attack Power increased." }, { leftText = "First Aid Kit: Stamina increased." },
+    } } end }
+    expect({ 954, 9206, 3012, 13452, 1180, 12820 }, { 1229741 }, 3012)
+    C_TooltipInfo = nil
+end
 print("Buffed mock smoke tests passed")

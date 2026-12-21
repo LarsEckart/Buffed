@@ -175,6 +175,33 @@ or ambiguous, ask for an in-game tooltip/API result instead of guessing.
   already answered questions. The Nature's Grasp reminder has since been removed;
   the cooldown path remains in use for Skysight.
 
+### Forever talent profiles (Phase 1 follow-up)
+
+- Client evidence: the user's legacy GetNumTalentTabs/GetTalentTabInfo probe
+  failed (nil). They confirmed C_ClassTalents.GetActiveConfigID,
+  C_Traits.GetConfigInfo, C_SpecializationInfo.GetCombatConfigIDForSpecGroup
+  and GetActiveSpecGroup exist, not what the config/group calls return.
+  ../DoesItDie/DoesItDie.lua around 708 documents a Druid seeing different
+  config IDs and Rend and Tear ranks (0 vs 5) across sessions. This motivates
+  trying both sources, not adding or merging their points.
+- Forever UI source:
+  https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_PlayerSpells/Camelot/ClassTalents/Blizzard_ClassTalentsFrame.lua
+  joins GetGroupDisplayInfoByTreeID's groupID/displayName to
+  GetGroupCurrencyInfo's traitNodeGroupID and shows currencyInfos[1].spent
+  (no row means zero). One tree can contain multiple named groups. No fixed
+  tree IDs, index-to-school mapping, node scans or new talent data.
+  API structures and events:
+  https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_APIDocumentationGenerated/SharedTraitsDocumentation.lua
+- Buffed prefers the active spec group's combat config, then a distinct
+  class-talents config if empty/unreadable, then legacy tabs. A positive tie
+  uses the class default. Profile reads are cached out of combat; world entry
+  and talent/config/group/currency events invalidate them, as do spell changes
+  without a populated trait result. Combat defers reads until safe.
+- Confirmed in game after /reload: a Mage with 2 Arcane, 0 Fire and 3 Frost
+  showed `Consumables: caster (Frost)` in /buffed status, previously class
+  fallback. This does not identify which config succeeded. Other classes,
+  pending versus applied points and updates without /reload remain unverified.
+
 ## Combat API limits and feasibility checks
 
 **Check feasibility before implementing a feature, and push back explicitly when
@@ -222,6 +249,13 @@ Forever-specific compatibility evidence. Use it as context; the actual Forever
 client error and in-game tests determine what this addon can safely do.
 
 ## Implementation and data notes
+
+For the current owned-consumable policy, see `Consumables.md` and
+`Recommendations.lua`. Phase 1 supersedes historical level-only food selection,
+scroll class filters and simultaneous staff enchant suggestions below.
+Phase 2 supersedes the older elixir class restrictions, scroll-only
+priorities and umbrella-only camp detection. See `Drinks.lua` for the
+verified drink catalog and `Consumables.md` for conflict and camp limits.
 
 Keep `README.md` concise and end-user focused. Developer details, API caveats,
 data sources, and test procedures belong here or beside the relevant code.
@@ -420,6 +454,21 @@ requirements (none listed/15/30/45), not linked spell levels. Rechecked
 14752/14818/14819/27841 and 27681. In game verify rank I below 10,
 self-use with another unit targeted, and hiding after application.
 
+### Arcane Elixir and Wizard Oil ranks
+
+Offer the strongest carried level-eligible general-purpose rank per family.
+Any Arcane Elixir aura suppresses all elixir ranks; retain existing oil
+weapon and temporary enchant checks. No automatic upgrades or undead-only
+Blessed Wizard Oil (23123). Verified https://nether.wowhead.com/forever/tooltip/item/{ID}
+and https://nether.wowhead.com/forever/tooltip/spell/{ID}:
+- Elixir item/spell, level, spell damage: 247754/1245244 no requirement +5,
+  250342/1250971 L25 +15, 217398/439959 L28 +14 (30 minutes instead of
+  one hour), 9155/11390 L37 +20, 13454/17539 L47 +35.
+- Brilliant Wizard Oil 20749/25122 L45 +36 damage/healing and +1% spell
+  crit. Account-bound Lesser 287979/25119 lists no required character level,
+  +16 like 20746. Use item requirements as before. Availability of alternate
+  versions and low-level use of 287979 remain unverified in-game.
+
 ### Minor Arcane Elixir spec
 
 Mage, Warlock and Priest only. Reuse bag and aura events and the secure item
@@ -459,6 +508,16 @@ https://nether.wowhead.com/forever/tooltip/spell/{ID} (item -> use spell):
 Excluded Spellbreak (277503): tooltip points to Lesser Flame (1295720).
 In-game verify dagger/sword subtype strings, enchant flag and refresh on
 application and expiry. No inference about how a scroll was obtained.
+
+### Wizard Oil main-hand expansion
+
+For Mages, Warlocks and Priests, extend the shared Wizard Oil selector to
+unenchanted main-hand daggers, one-handed swords and one-handed maces in
+addition to staves. Use the existing cached subtype and enchant checks.
+Keep other classes, Mana Oil and Weightstone staff-only; no off-hand or
+click action. Rechecked the Forever item and spell endpoints below: all
+three Wizard Oil spells list "Requires Weapons", not a staff restriction.
+Confirm non-staff application and subtype strings in-game.
 
 ### Weightstone, Mana Oil, and Wizard Oil reminders
 
