@@ -397,7 +397,8 @@ local function RefreshWhisperRecipients(active, breathActive, prefix, slots)
     local levels, eligible = {}, {}
     for _, buff in ipairs(buffs) do
         local request = buff.whisper
-        if request and (not request.breath or breathActive) and not HasBuff(active, buff)
+        if request and not availability[request.selfCastKey]
+            and (not request.breath or breathActive) and not HasBuff(active, buff)
             and not CampCovers(active, buff.key) then
             local instead
             if request.kingsLevel then
@@ -453,10 +454,11 @@ local function Refresh(updateShopping)
     cachedHydrocaneNeeded = HydrocaneNeeded(breathActive)
     local groupPrefix, groupSlots = addon.GroupRoster()
     local partyMembers = hasPartyCasts and groupPrefix == "party" and groupSlots > 0 and {}
-    RefreshWhisperRecipients(active, breathActive, groupPrefix, groupSlots)
     local fishingPole
     cachedFishingNeeded, fishingPole = FishingNeeded()
     local taken, carried = RefreshItems(active)
+    -- RefreshItems updates learned spells before we decide which buffs to request.
+    RefreshWhisperRecipients(active, breathActive, groupPrefix, groupSlots)
     -- User verified IsInInstance() returns true, "party" inside a Forever dungeon.
     local inInstance, instanceType = IsInInstance()
     local inDungeon = inInstance and instanceType == "party"

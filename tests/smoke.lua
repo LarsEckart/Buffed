@@ -572,6 +572,11 @@ do
     event("GROUP_ROSTER_UPDATE")
     local mark = assert(draftButton("spell_nature_regeneration"))
     local intellect = assert(draftButton("spell_holy_magicalsentry"))
+    local askFortitude = draftButton("spell_holy_wordfortitude")
+    assert(fortitude.shown and fortitude.unit == "player" and not (askFortitude and askFortitude.shown),
+        "a learned self buff must not also offer a whisper")
+    learned["Power Word: Fortitude"] = false
+    event("SPELLS_CHANGED")
     local fortitude = assert(draftButton("spell_holy_wordfortitude"))
     assert(mark.shown and intellect.shown and fortitude.shown and not button.shown)
     assert(not draftButton("spell_magic_magearmor"), "level 19 cannot offer Kings")
@@ -660,6 +665,8 @@ do
         "being solo resets the class requests for the next group")
     count = 0
     event("GROUP_ROSTER_UPDATE")
+    learned["Power Word: Fortitude"] = true
+    event("SPELLS_CHANGED")
     UnitClass, UnitLevel = playerClass, playerLevel
     IsInRaid, GetNumGroupMembers, UnitFullName, UnitIsUnit = nil, nil, nil, nil
     ChatFrameUtil, SendChatMessage = nil, nil

@@ -84,7 +84,9 @@ scrolls or Elixir of Wisdom.
   the gamepad UI.
 - **Group buff requests** — when missing Mark of the Wild, Arcane Intellect,
   Power Word: Fortitude, or a Paladin blessing, look for a request icon if the
-  right class is in your group. Click to draft “Please buff me with …” and
+  right class is in your group. If you know Mark, Intellect, or Fortitude,
+  Buffed shows only the cast icon for that spell, not a request.
+  Click a request icon to draft “Please buff me with …” and
   press Enter to send. Each request can be drafted once until you leave the
   group. Equivalent group buffs count. Hidden in the gamepad UI.
   Buffed uses the highest-level Paladin in your group to suggest **Kings**

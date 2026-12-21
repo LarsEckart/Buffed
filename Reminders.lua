@@ -114,7 +114,7 @@ for i = 1, #addon.reminders do
     if groupIcons[buff.key] then
         addon.reminders[#addon.reminders + 1] = {
             key = "ask" .. buff.key, name = buff.name, alternate = buff.alternate, auraIDs = buff.auraIDs,
-            reminderOnly = true, whisper = { class = buff.class, level = 1 },
+            reminderOnly = true, whisper = { class = buff.class, level = 1, selfCastKey = buff.key },
             icon = "Interface\\Icons\\" .. groupIcons[buff.key],
         }
     end
