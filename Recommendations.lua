@@ -313,31 +313,26 @@ local function ShoppingTier(buff, item, profile, role)
     return profile == "Luxury" or (group ~= "flask" and (role == "tank" or not defenses[group]))
 end
 
--- Rank against the slots left free by active effects AND the owned plan.
--- Only this second pass sees unowned items. Never feed it back to secure buttons.
-function addon.ShoppingList(buffs, role, weapon, poisonSlot, school, active, taken, owned, carried, profile, fed)
+-- Rank the whole profile without consuming or changing the gameplay plan.
+function addon.ShoppingList(buffs, role, weapon, poisonSlot, school, taken, profile)
     local candidates, categories = {}, {}
-    local coated = owned.poison and poisonSlot == 16
-    for _, buff in ipairs(buffs) do
-        if buff.coating and owned[buff.key] then coated = true end
-    end
     for _, buff in ipairs(buffs) do
         local key, category = buff.key
-        if key == "food" and not fed then category = "Food"
-        elseif buff.poison and poisonSlot and (poisonSlot == 17 or not coated) then category = "Weapon"
-        elseif buff.coating and not coated and key ~= "imbue" then category = "Weapon"
+        if key == "food" then category = "Food"
+        elseif buff.poison and poisonSlot then category = "Weapon"
+        elseif buff.coating and key ~= "imbue" then category = "Weapon"
         elseif scrollGroups[key] then category = "Scrolls"
         elseif buff.drink then category = key == "drink_flask" and "Flasks" or "Elixirs" end
-        if category and not owned[key] then
+        if category then
             categories[key] = category
             for _, item in ipairs(addon.consumables[key]) do
-                if not carried[item.id] and ShoppingTier(buff, item, profile, role) then
+                if ShoppingTier(buff, item, profile, role) then
                     candidates[item.id] = true
                 end
             end
         end
     end
-    local plan = Rank(buffs, role, weapon, poisonSlot, school, active, taken, candidates)
+    local plan = Rank(buffs, role, weapon, poisonSlot, school, {}, taken, candidates)
     local groups = {}
     for _, buff in ipairs(buffs) do
         local item, category = plan[buff.key], categories[buff.key]

@@ -4,11 +4,10 @@ local consumables = addon.consumables
 local FishingNeeded, HydrocaneNeeded = addon.FishingNeeded, addon.HydrocaneNeeded
 
 local buffs = {}
-local hasPartyCasts, foodReminder
+local hasPartyCasts
 for _, buff in ipairs(addon.reminders) do
     if (not buff.class or buff.class == class) and (not buff.classes or buff.classes[class]) then
         buffs[#buffs + 1] = buff
-        if buff.key == "food" then foodReminder = buff end
         hasPartyCasts = hasPartyCasts or buff.partyCast
     end
 end
@@ -237,11 +236,15 @@ local function CampCovers(active, key)
 end
 
 local spellGroups = { arcaneintellect = "int", spirit = "spi", fortitude = "sta" }
-local function RefreshItems(active)
+local function RefreshProfile()
     if profileDirty then
         role, tree, school, hasTraitPoints = addon.Profile(class)
         profileDirty = false
     end
+end
+
+local function RefreshItems(active)
+    RefreshProfile()
     local taken = {}
     if active.camp then
         for group in pairs(active.camp) do taken[group] = true end
@@ -260,32 +263,37 @@ local function RefreshItems(active)
     end
     cachedWeapon = addon.UnenchantedWeapon()
     RefreshPoison()
-    local carried
-    selected, carried = addon.SelectItems(buffs, role, cachedWeapon, poisonSlot, school, active, taken)
+    selected = addon.SelectItems(buffs, role, cachedWeapon, poisonSlot, school, active, taken)
     for _, buff in ipairs(buffs) do
         if buff.item or buff.gear or buff.supplies then availability[buff.key] = selected[buff.key] ~= nil
         elseif buff.reminderOnly then availability[buff.key] = true end
     end
-    return taken, carried
 end
 
-local function RefreshShopping(active, taken, carried)
+local function RefreshShopping()
     if not menu or not menu.Visible() then return end
     if CombatLocked() then
-        menu.Render("Shopping list paused during combat.")
+        menu.Render("Consumables list paused during combat.")
         return
     end
-    if not active then
-        active = ActiveBuffs()
-        taken, carried = RefreshItems(active)
-    end
-    if not carried then
+    local itemCount = C_Item and C_Item.GetItemCount or GetItemCount
+    if not itemCount then
         menu.Render("Bag contents unavailable.")
         return
     end
-    local groups = addon.ShoppingList(buffs, role, cachedWeapon, poisonSlot, school, active,
-        taken, selected, carried, BuffedDB.shoppingProfile, HasBuff(active, foodReminder))
-    menu.Render(("Level %d  ·  %s  ·  %s"):format(UnitLevel("player"), tree, role), groups)
+    RefreshProfile()
+    local taken = {}
+    for _, buff in ipairs(buffs) do
+        local group = spellGroups[buff.key]
+        if group and (HighestKnownRank(buff) or Known(buff.name)) then taken[group] = true end
+    end
+    local weapon = addon.WeaponSubtype()
+    local poison
+    if class == "ROGUE" and GetInventoryItemID then
+        poison = weapon and 16 or (GetInventoryItemID("player", 17) and 17)
+    end
+    local groups = addon.ShoppingList(buffs, role, weapon, poison, school, taken, BuffedDB.shoppingProfile)
+    menu.Render(("Level %d  ·  %s  ·  %s"):format(UnitLevel("player"), tree, role), groups, itemCount)
 end
 
 local function ReadPartyBuffs(getBuff, unit)
@@ -456,7 +464,7 @@ local function Refresh(updateShopping)
     local partyMembers = hasPartyCasts and groupPrefix == "party" and groupSlots > 0 and {}
     local fishingPole
     cachedFishingNeeded, fishingPole = FishingNeeded()
-    local taken, carried = RefreshItems(active)
+    RefreshItems(active)
     -- RefreshItems updates learned spells before we decide which buffs to request.
     RefreshWhisperRecipients(active, breathActive, groupPrefix, groupSlots)
     -- User verified IsInInstance() returns true, "party" inside a Forever dungeon.
@@ -546,7 +554,7 @@ local function Refresh(updateShopping)
     anchor.label:SetText(BuffedDB.unlocked and "Buffed (drag here)" or "Buffed")
     anchor.label:SetShown(visible > 0 or BuffedDB.unlocked)
     anchor:EnableMouse(BuffedDB.unlocked)
-    if updateShopping then RefreshShopping(active, taken, carried) end
+    if updateShopping then RefreshShopping() end
 end
 
 local function Initialize()
@@ -859,7 +867,7 @@ local function HandleEvent(_, event, unit)
         Initialize()
     else
         Refresh(shoppingEvents[event] or talentEvents[event]
-            or ((event == "UNIT_AURA" or event == "UNIT_INVENTORY_CHANGED") and unit == "player"))
+            or (event == "UNIT_INVENTORY_CHANGED" and unit == "player"))
     end
 end
 

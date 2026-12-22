@@ -64,6 +64,8 @@ local function Row(parent, index)
     row.icon:SetPoint("LEFT", row, "LEFT", 2, 0)
     row.heading = Label(row, 0, -9, "")
     row.nameLabel = Label(row, 38, -9, "", "GameFontHighlight")
+    row.stock = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    row.stock:SetPoint("RIGHT", row, "RIGHT", -12, 0)
     row:SetScript("OnClick", LinkOrSearch)
     row:SetScript("OnEnter", function(self)
         if not self.itemID then return end
@@ -103,7 +105,7 @@ function addon.CreateSettings(command, refreshList, combatLocked, texture)
     end)
     local shopping = CreateFrame("Frame", nil, settings)
     shopping:SetAllPoints()
-    local missing = Check(settings, -104, "Show missing consumables", function(self)
+    local missing = Check(settings, -104, "Show consumables list", function(self)
         db.showMissing = not not self:GetChecked()
         shopping:SetShown(db.showMissing)
         if db.showMissing then refreshList() end
@@ -168,7 +170,7 @@ function addon.CreateSettings(command, refreshList, combatLocked, texture)
             if db.showMissing then refreshList() end
         end
     end
-    function ui.Render(title, groups)
+    function ui.Render(title, groups, itemCount)
         summary:SetText(title)
         list:SetShown(groups ~= nil)
         if not groups then return end
@@ -182,6 +184,13 @@ function addon.CreateSettings(command, refreshList, combatLocked, texture)
             row.itemID, row.itemName = id, item and item.name
             row.heading:SetText(heading or "")
             row.nameLabel:SetText(item and item.name or "")
+            if id then
+                local quantity = itemCount(id, false)
+                local color = quantity == 0 and "ffff4040" or quantity <= 5 and "ffffff00" or "ff40ff40"
+                row.stock:SetText(("|c%s%d|r"):format(color, quantity))
+            else
+                row.stock:SetText("")
+            end
             row.icon:SetTexture(id and texture(id, 134400))
             row:Show()
         end
@@ -191,7 +200,7 @@ function addon.CreateSettings(command, refreshList, combatLocked, texture)
                 for _, item in ipairs(groups[category]) do Add(nil, item) end
             end
         end
-        if count == 0 then Add("No missing consumables for this profile.") end
+        if count == 0 then Add("No recommended consumables for this profile.") end
         for i = count + 1, #rows do rows[i]:Hide() end
         content:SetSize(524, count * 32)
     end

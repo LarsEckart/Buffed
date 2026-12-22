@@ -2413,6 +2413,15 @@ do
         end
         return ui
     end
+    local stock = 0
+    function GetItemCount(id, bank)
+        assert(not bank and not combat)
+        if id == 13454 then return stock end
+        for _, item in ipairs(bags[0] or {}) do
+            if item == id then return 1 end
+        end
+        return 0
+    end
     local function rows()
         local result = {}
         for _, row in ipairs(frames) do
@@ -2449,6 +2458,16 @@ do
     local max = rows()
     assert(choices.Max.checked() and max.Food and max.Weapon and max.Elixirs and not max.Flasks)
     assert(max[13454] and max[17708] and max[20749] and not max[6373] and not max[13445])
+    assert(max[13454].stock.SetTextArgs[1] == "|cffff40400|r")
+    bags[0] = { 13454 }
+    for _, quantity in ipairs({ 1, 2, 5, 6 }) do
+        stock = quantity
+        event("BAG_UPDATE_DELAYED")
+        local color = quantity <= 5 and "ffffff00" or "ff40ff40"
+        assert(rows()[13454].stock.SetTextArgs[1] == "|c" .. color .. quantity .. "|r")
+    end
+    stock, bags[0] = 0, {}
+    event("BAG_UPDATE_DELAYED")
     local link
     GameTooltip = {
         SetOwner = function(self, owner) self.owner = owner end,
@@ -2492,14 +2511,13 @@ do
     for id in pairs(max) do assert(luxury[id], "Luxury should retain Max: " .. id) end
     expect({ 247754, 250075 }, { 17627, 17535 }, 247754, 250075)
     local covered = rows()
-    assert(not covered.Food and not covered.Flasks and not covered[13454] and not covered[9179]
-        and not covered[250338] and not covered[250348])
+    for id in pairs(luxury) do assert(covered[id], "Missing stock row: " .. id) end
     enchanted = true
     event("PLAYER_EQUIPMENT_CHANGED")
-    assert(not rows().Weapon)
+    assert(rows()[20749])
     bags[0], active, level = {}, { { name = "Well Fed", spellId = 1243969 } }, 12
     event("PLAYER_LEVEL_UP")
-    assert(not rows().Food and rows()[247754] and not rows()[17708] and not rows().Flasks)
+    assert(rows().Food and rows()[247754] and not rows()[17708] and not rows().Flasks)
     local saved = BuffedDB
     frames, level, active = {}, 60, {}
     loadAddon()
@@ -2510,11 +2528,12 @@ do
     assert(rows()[13454])
     ui.Debug.OnClick()
     assert(ui.Debug.selected and not ui.Settings.selected)
-    bags[0] = { 13454 }
+    bags[0], stock = { 13454 }, 2
     event("BAG_UPDATE_DELAYED")
-    assert(rows()[13454], "hidden list should not be rebuilt")
+    assert(rows()[13454].stock.SetTextArgs[1] == "|cffff40400|r", "hidden list should not be rebuilt")
     ui.Settings.OnClick()
-    assert(not rows()[13454])
+    assert(rows()[13454].stock.SetTextArgs[1] == "|cffffff002|r")
+    stock = 0
     local beforeScans, beforeMutations = scans, mutations
     combat = true
     event("PLAYER_REGEN_DISABLED")
@@ -2545,7 +2564,7 @@ do
     event("BAG_UPDATE_DELAYED")
     assert(rows()[20749], "closed window should not rebuild")
     SlashCmdList.BUFFED("")
-    assert(not rows().Weapon, "owned coating covers the slot")
+    assert(rows()[20749].stock.SetTextArgs[1] == "|cffffff001|r")
     start("HUNTER", "Marksmanship")
     SlashCmdList.BUFFED("")
     ui = controls()
@@ -2559,7 +2578,7 @@ do
     ui.dropdown.choices.Luxury.select()
     assert(rows()[13510])
     expect({ 13510 }, {}, 13510)
-    assert(not rows().Flasks)
+    assert(rows()[13510].stock.SetTextArgs[1] == "|cffffff001|r")
     ui.dropdown.choices.Budget.select()
     expect({ 13510 }, {}, 13510) -- Budget does not suppress owned flask reminders.
 end

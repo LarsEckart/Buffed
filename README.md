@@ -117,11 +117,12 @@ these states end. Camp Benefits and Cozy Sleeping Bag also hide inside dungeons.
 The food reminder also hides while moving. Position and reminder settings are
 saved per character.
 
-## Shopping list
+## Consumables list
 
-Open `/buffed` and check **Show missing consumables** (off by default).
-The list uses your level, specialization and weapon. It skips buffs already
-covered by active effects or eligible supplies in your bags. Hover an item
+Open `/buffed` and check **Show consumables list** (off by default).
+The list recommends items for your level, specialization and weapon, even
+when you own them or their buffs are active. Bag counts are **red** at 0,
+**yellow** at 1–5 and **green** at 6 or more. Hover an item
 for its tooltip. **Shift+Click** the icon or name to link the item in active chat
 or, if chat is closed, fill the Auction House Buy search field. The list pauses in combat.
 
@@ -135,7 +136,7 @@ These choices are saved per character and affect only the list, never the remind
 
 | Command | Action |
 | --- | --- |
-| `/buffed` | Open Settings to lock or unlock icons and view the shopping list |
+| `/buffed` | Open Settings to lock or unlock icons and view the consumables list |
 | `/buffed help` | Show commands |
 | `/buffed unlock` | Drag the **Buffed** label to move the bar |
 | `/buffed lock` | Lock the bar |
