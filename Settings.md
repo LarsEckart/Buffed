@@ -4,7 +4,7 @@ Open a native two-tab window with `/buffed` (Settings) or `/buffed status` (copy
 
 Rank the full profile using level, specialization, equipment, learned spells and internal conflicts, regardless of inventory or active effects. Show bag totals beside each recommendation: red 0, yellow 1–5, green 6+. Keep existing saved preferences and shortcuts. No restock alerts or gameplay changes. Show category headings, item icons and native hover tooltips in a scrollable Settings-only list. Recompute on opening or changing the visible list and relevant events, never poll or inspect protected combat state. Budget uses predefined economical essentials and limited elixirs, Max performance choices, Luxury adds flasks and compatible extras/defenses. No live pricing, purchasing, dependencies, gameplay reminders for unowned items, or changes to owned-item priorities.
 
-Shift+left-click an item row to insert its link into active chat, otherwise fill the visible Blizzard Auction House buy search with its name. Explain the shortcut in the tooltip. No opening windows, submitting searches or handling clicks on headings.
+Shift+left-click an item row to insert its link into active chat. Otherwise fill one search field with its name, in order: focused visible profession recipe search, visible Blizzard Auction House buy search, then visible profession recipe search. Use the existing CraftingPage recipe list or minimized search box and its native text-change handler. Never change professions or filters beyond the search text. Explain the shortcut in the tooltip. No opening windows, submitting searches or handling clicks on headings.
 
 ## Implementation notes
 

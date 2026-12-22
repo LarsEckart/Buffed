@@ -124,8 +124,10 @@ Drag the title bar to move the window until you reload or log out.
 The list recommends items for your level, specialization and weapon, even
 when you own them or their buffs are active. Bag counts are **red** at 0,
 **yellow** at 1–5 and **green** at 6 or more. Hover an item
-for its tooltip. **Shift+Click** the icon or name to link the item in active chat
-or, if chat is closed, fill the Auction House Buy search field. The list pauses in combat.
+for its tooltip. **Shift+Click** an item to link it in active chat.
+Otherwise, the item name goes into the focused profession search box, the open
+Auction House Buy search, or the visible profession search box, in that order.
+The list pauses in combat.
 
 - **Budget** — lower-tier food, scrolls and weapon buffs, with limited essential elixirs. No live prices.
 - **Max** (default) — performance choices for your build, including defenses for tanks.

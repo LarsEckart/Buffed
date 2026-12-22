@@ -2480,7 +2480,7 @@ do
         SetOwner = function(self, owner) self.owner = owner end,
         IsOwned = function(self, owner) return self.owner == owner end,
         SetHyperlink = function(_, value) link = value end,
-        AddLine = function(_, text) assert(text == "Shift+Click to link or search") end,
+        AddLine = function(_, text) assert(text == "Shift+Click: link in chat or search professions or the Auction House") end,
         Show = function() end, Hide = function(self) self.owner = nil end,
     }
     max[13454]:OnEnter()
@@ -2495,17 +2495,38 @@ do
         C_Item = { GetItemInfo = function(id) return "item", "link:" .. id end }
         AuctionHouseFrame = { IsShown = function() return true end,
             SetSearchText = function(_, value) search = value end }
+        local focused, visible, recipe = true, true
+        local box = {
+            IsVisible = function() return visible end,
+            HasFocus = function() return focused end,
+            SetText = function(_, value) recipe = value end,
+        }
+        local page = { RecipeList = { SearchBox = box } }
+        ProfessionsFrame = { CraftingPage = page }
         local row = max[13454]
         row:OnClick("LeftButton")
         shift = true
         row:OnClick("RightButton")
-        assert(not search and not inserted)
+        assert(not search and not inserted and not recipe)
         chat = true
         row:OnClick("LeftButton")
-        assert(inserted == "link:13454" and not search)
+        assert(inserted == "link:13454" and not search and not recipe)
         chat = false
         row:OnClick("LeftButton")
-        assert(search == "Greater Arcane Elixir")
+        assert(recipe == "Greater Arcane Elixir" and not search)
+        focused, recipe = false, nil
+        row:OnClick("LeftButton")
+        assert(search == "Greater Arcane Elixir" and not recipe)
+        AuctionHouseFrame = nil
+        row:OnClick("LeftButton")
+        assert(recipe == "Greater Arcane Elixir")
+        visible, focused, recipe = false, true, nil
+        row:OnClick("LeftButton")
+        assert(not recipe)
+        page.RecipeList, page.MinimizedSearchBox, visible = nil, box, true
+        row:OnClick("LeftButton")
+        assert(recipe == "Greater Arcane Elixir")
+        ProfessionsFrame = nil
         AuctionHouseFrame, IsShiftKeyDown, ChatFrameUtil, C_Item = nil, nil, oldChat, oldItem
     end
     GameTooltip = nil

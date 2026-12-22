@@ -40,6 +40,15 @@ local function HideTooltip(row)
     if GameTooltip and GameTooltip:IsOwned(row) then GameTooltip:Hide() end
 end
 
+local function ProfessionSearchBox()
+    local page = ProfessionsFrame and ProfessionsFrame.CraftingPage
+    if not page then return end
+    local box = page.RecipeList and page.RecipeList.SearchBox
+    if box and box:IsVisible() then return box end
+    box = page.MinimizedSearchBox
+    if box and box:IsVisible() then return box end
+end
+
 local function LinkOrSearch(row, button)
     if not row.itemID or button ~= "LeftButton" or not IsShiftKeyDown() then return end
     local active = (ChatFrameUtil and ChatFrameUtil.GetActiveWindow) or ChatEdit_GetActiveWindow
@@ -50,8 +59,15 @@ local function LinkOrSearch(row, button)
             local _, link = info(row.itemID)
             insert(link or ("|Hitem:" .. row.itemID .. "|h[" .. row.itemName .. "]|h"))
         end
+        return
+    end
+    local box = ProfessionSearchBox()
+    if box and box:HasFocus() then
+        box:SetText(row.itemName)
     elseif AuctionHouseFrame and AuctionHouseFrame.SetSearchText and AuctionHouseFrame:IsShown() then
         AuctionHouseFrame:SetSearchText(row.itemName)
+    elseif box then
+        box:SetText(row.itemName)
     end
 end
 
@@ -71,7 +87,7 @@ local function Row(parent, index)
         if not self.itemID then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetHyperlink("item:" .. self.itemID)
-        GameTooltip:AddLine("Shift+Click to link or search", 1, 0.82, 0)
+        GameTooltip:AddLine("Shift+Click: link in chat or search professions or the Auction House", 1, 0.82, 0)
         GameTooltip:Show()
     end)
     row:SetScript("OnLeave", HideTooltip)
