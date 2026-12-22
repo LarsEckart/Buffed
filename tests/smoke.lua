@@ -42,7 +42,7 @@ local function protectedMutation(frame)
     mutations = mutations + 1
 end
 local methods = {}
-for _, name in ipairs({ "SetSize", "SetMovable", "SetClampedToScreen", "RegisterForDrag",
+for _, name in ipairs({ "SetSize", "SetMovable", "SetUserPlaced", "SetClampedToScreen", "RegisterForDrag",
     "RegisterEvent", "SetTexture", "SetAllPoints", "SetHighlightTexture",
     "RegisterForClicks", "StartMoving", "StopMovingOrSizing", "SetText", "SetShown",
     "SetFrameStrata", "SetColorTexture", "SetMultiLine", "SetFontObject", "SetAutoFocus",
@@ -2409,6 +2409,7 @@ do
         for _, frame in ipairs(frames) do
             if frame.template == "PanelTopTabButtonTemplate" then ui[frame.SetTextArgs[1]] = frame
             elseif frame.template == "UICheckButtonTemplate" then ui[#ui + 1] = frame
+            elseif frame.parent == BuffedSettings and frame.OnDragStart then ui.titleBar = frame
             elseif frame.choices then ui.dropdown = frame end
         end
         return ui
@@ -2447,6 +2448,12 @@ do
     assert(not BuffedSettings.shown and not BuffedDB.showMissing and BuffedDB.shoppingProfile == "Max")
     SlashCmdList.BUFFED("")
     assert(BuffedSettings.shown and ui.Settings.selected and not ui.Debug.selected)
+    assert(BuffedSettings.SetMovableArgs[1] and BuffedSettings.SetClampedToScreenArgs[1])
+    assert(ui.titleBar.RegisterForDragArgs[1] == "LeftButton")
+    ui.titleBar:OnDragStart()
+    assert(BuffedSettings.StartMovingArgs)
+    ui.titleBar:OnDragStop()
+    assert(BuffedSettings.StopMovingOrSizingArgs and BuffedSettings.SetUserPlacedArgs[1] == false)
     assert(ui[1]:GetChecked() and not ui[2]:GetChecked() and not ui.dropdown.parent.shown)
     click(ui[1], false)
     assert(BuffedDB.unlocked)

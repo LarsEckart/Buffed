@@ -120,6 +120,7 @@ saved per character.
 ## Consumables list
 
 Open `/buffed` and check **Show consumables list** (off by default).
+Drag the title bar to move the window until you reload or log out.
 The list recommends items for your level, specialization and weapon, even
 when you own them or their buffs are active. Bag counts are **red** at 0,
 **yellow** at 1–5 and **green** at 6 or more. Hover an item

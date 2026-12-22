@@ -90,6 +90,19 @@ function addon.CreateSettings(command, refreshList, combatLocked, texture)
     window:SetFrameStrata("DIALOG")
     window:SetClampedToScreen(true)
     window:EnableMouse(true)
+    window:SetMovable(true)
+    local titleBar = CreateFrame("Frame", nil, window)
+    titleBar:SetSize(566, 22) -- Leave the close button clear.
+    titleBar:SetPoint("TOPLEFT", window, "TOPLEFT", 4, -2)
+    titleBar:EnableMouse(true)
+    titleBar:RegisterForDrag("LeftButton")
+    titleBar:SetScript("OnDragStart", function() window:StartMoving() end)
+    local function StopDrag()
+        window:StopMovingOrSizing()
+        window:SetUserPlaced(false) -- Don't save the position across reloads.
+    end
+    titleBar:SetScript("OnDragStop", StopDrag)
+    titleBar:SetScript("OnHide", StopDrag)
     window.TitleText:SetText("Buffed")
     window.minTabWidth, window.maxTabWidth = 108, 108
     if UISpecialFrames then table.insert(UISpecialFrames, "BuffedSettings") end
