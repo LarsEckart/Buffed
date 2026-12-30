@@ -196,13 +196,15 @@ local function RefreshPoison()
     if class == "ROGUE" then poisonSlot, poisonState = addon.PoisonNeeded() end
 end
 
+local waterCount
 local knownRanks = {}
 local function HighestKnownRank(buff)
     local bank = Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player
     local hasSpell = C_SpellBook and C_SpellBook.IsSpellInSpellBook
     if not (buff.ranked and bank and hasSpell) then return end
-    for rank = #buff.auraIDs, 1, -1 do
-        local id = buff.auraIDs[rank]
+    local ids = buff.spellIDs or buff.auraIDs
+    for rank = #ids, 1, -1 do
+        local id = ids[rank]
         if not (buff.equivalentRanks and buff.equivalentRanks[id]) and hasSpell(id, bank, true) then
             return rank
         end
@@ -257,7 +259,13 @@ local function RefreshItems(active)
         if not (buff.item or buff.gear or buff.supplies or buff.reminderOnly) then
             local rank = HighestKnownRank(buff)
             knownRanks[key] = rank
-            availability[key] = rank ~= nil or not not Known(buff.name)
+            if buff.waterIDs then
+                local count = C_Item and C_Item.GetItemCount or GetItemCount
+                waterCount = rank and count and count(buff.waterIDs[rank], false)
+                availability[key] = rank ~= nil
+            else
+                availability[key] = rank ~= nil or not not Known(buff.name)
+            end
             if spellGroups[key] and availability[key] then taken[spellGroups[key]] = true end
         end
     end
@@ -318,6 +326,8 @@ local function MissingPartyBuff(buff, slots, partyMembers)
     -- Refresh calls this only out of combat, after satisfying the self-buff.
     local getBuff = C_UnitAuras and C_UnitAuras.GetBuffDataByIndex
     if not getBuff then return end
+    local checkRange = C_Spell and C_Spell.IsSpellInRange
+    local unknown, distant
     for i = 1, math.min(slots, 4) do
         local member = partyMembers[i]
         if member == nil then
@@ -332,8 +342,21 @@ local function MissingPartyBuff(buff, slots, partyMembers)
             end
             partyMembers[i] = member -- Reuse the scan for other spells in this refresh.
         end
-        if member and not HasBuff(member.active, buff) then return member.unit, member.name end
+        if member and not HasBuff(member.active, buff) then
+            if not checkRange then return member.unit, member.name end
+            local inRange = checkRange(buff.name, member.unit)
+            if (issecretvalue and issecretvalue(inRange)) or inRange == nil then
+                unknown = unknown or member
+            elseif inRange then
+                return member.unit, member.name
+            else
+                distant = distant or member
+            end
+        end
     end
+    -- Keep a reminder even when nobody is confirmed in range.
+    local fallback = unknown or distant
+    if fallback then return fallback.unit, fallback.name end
 end
 
 local function FireShieldTooltipDamage(index)
@@ -503,6 +526,7 @@ local function Refresh(updateShopping)
             button.displayName = item and item.name or buff.name
             needed = item ~= nil
         elseif buff.whisper then needed = whisperRecipients[buff.key] ~= nil
+        elseif buff.waterIDs then needed = waterCount == 0
         elseif buff.supplies then needed = cachedFishingNeeded
         elseif buff.gear then needed = cachedHydrocaneNeeded
         elseif buff.racial then needed = true -- cooldown-ready reminder, no aura mapping assumed
@@ -764,6 +788,7 @@ local function HandleCommand(message)
                         or cachedHydrocaneNeeded and ", breath timer active, unequipped" or ", not needed")
                     or buff.coating and (cachedWeapon == nil and ", weapon/enchant state unknown"
                         or cachedWeapon and (", unenchanted: " .. cachedWeapon) or ", not needed")
+                    or buff.waterIDs and (not rank and "" or waterCount and (", rank " .. rank .. ": " .. waterCount .. " in bags") or ", bag count unknown")
                     or not hasAuraSnapshot and ", aura unknown"
                     or (CampCovers(active, buff.key) and ", covered by camp")
                     or (HasBuff(active, buff, rank) and ", active")

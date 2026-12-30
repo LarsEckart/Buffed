@@ -748,12 +748,22 @@ giving a Mage Might after a normal request, then replacing it with Wisdom.
   Mark's ID when active and ended normally without it on an unbuffed Shaman.
   A separate probe hit an access error, possibly in combat. Buffed skips
   unreadable party aura lists rather than treating them as empty.
-- Checks party slots only, not pets, raids, range, or line of sight. Refreshes on
+- Checks party slots only, not pets, raids, or line of sight. Refreshes on
   party aura and roster events as well as existing events; no combat reads,
   secure changes in combat, or polling. In-game: reload with your own Mark
   active and an unbuffed teammate nearby. Hover to confirm the recipient,
   click with another unit targeted, and verify Mark goes to the teammate
   and the icon disappears or moves on to the next unbuffed teammate.
+
+### Party buff range priority spec
+
+Keep self first. For all five party casts, on each existing refresh prefer
+the first missing teammate in spell range, then unknown, then out of range.
+Keep party order for ties. No polling, combat changes or whisper changes.
+The player saw true for four nearby Arcane Intellect targets.
+https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_APIDocumentationGenerated/SpellDocumentation.lua
+documents C_Spell.IsSpellInRange returning false for distant units and nil
+for invalid checks. Verify with a distant first slot and a nearby second.
 
 ### Mage and Priest party buffs
 
@@ -868,6 +878,17 @@ giving a Mage Might after a normal request, then replacing it with Wisdom.
   require level 1/10, grant 40/120 armor and 3/5 health per 5 seconds
   for 30 minutes. Test after /reload: remove Demon Skin, click to cast
   on yourself and confirm the icon hides.
+
+### Mage Conjure Water spec
+
+Show a clickable Mage spell reminder only when bags lack the exact water
+made by the highest learned rank. One bottle suffices. No food, vendor
+drinks, bank stock or refill threshold. Reuse spellbook rank checks, bag
+and spell events, and the out-of-combat spell button.
+Verified matching water descriptions, names and icons via
+https://nether.wowhead.com/forever/tooltip/spell/{5504,5505,5506,6127,10138,10139,10140}
+and https://nether.wowhead.com/forever/tooltip/item/{5350,2288,2136,3772,8077,8078,8079}
+in rank order. Check actual cast and bag updates in game.
 
 ### Mage Frost Armor reminder
 

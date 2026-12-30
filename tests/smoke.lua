@@ -1748,7 +1748,7 @@ for _, classToken in ipairs({ "PRIEST", "DRUID", "WARRIOR", "MAGE", "ROGUE",
         event("PLAYER_EQUIPMENT_CHANGED")
     end
     local itemButtons, spellButtons, sharedCamp = {}, {}, nil
-    local frostArmor, arcaneIntellect
+    local frostArmor, arcaneIntellect, water
     for _, frame in ipairs(frames) do
         if frame.type == "item" then
             itemButtons[#itemButtons + 1] = frame
@@ -1757,6 +1757,8 @@ for _, classToken in ipairs({ "PRIEST", "DRUID", "WARRIOR", "MAGE", "ROGUE",
             spellButtons[#spellButtons + 1] = frame
             local druidSpell = frame.spell == "Mark of the Wild" or frame.spell == "Thorns"
             local mageSpell = frame.spell == "Frost Armor" or frame.spell == "Arcane Intellect"
+                or frame.spell == "Conjure Water"
+            if frame.spell == "Conjure Water" then water = frame end
             if frame.spell == "Frost Armor" then frostArmor = frame end
             if frame.spell == "Arcane Intellect" then arcaneIntellect = frame end
             assert(frame.spell == "Skysight" or (classToken == "DRUID" and druidSpell)
@@ -1828,9 +1830,30 @@ for _, classToken in ipairs({ "PRIEST", "DRUID", "WARRIOR", "MAGE", "ROGUE",
         assert(not elixir.shown)
     end
     assert(#spellButtons == (classToken == "PRIEST" and 6 or classToken == "DRUID" and 3
-        or classToken == "MAGE" and 3 or classToken == "WARLOCK" and 2 or 1))
+        or classToken == "MAGE" and 4 or classToken == "WARLOCK" and 2 or 1))
     if classToken == "MAGE" then
         level = 1
+        assert(water and not water.shown)
+        local oldSpell, oldCount = C_SpellBook.IsSpellInSpellBook, C_Item.GetItemCount
+        local known, stock = {}, {}
+        C_SpellBook.IsSpellInSpellBook = function(id) return known[id] end
+        C_Item.GetItemCount = function(id, bank)
+            assert(bank == false)
+            return stock[id] or 0
+        end
+        local spells = { 5504, 5505, 5506, 6127, 10138, 10139, 10140 }
+        for rank, item in ipairs({ 5350, 2288, 2136, 3772, 8077, 8078, 8079 }) do
+            known[spells[rank]] = true
+            event("SPELLS_CHANGED")
+            assert(water.shown, "lower water cannot cover rank " .. rank)
+            stock[item] = 1
+            event("BAG_UPDATE_DELAYED")
+            assert(not water.shown, "one bottle covers rank " .. rank)
+        end
+        stock[8079] = 0
+        event("BAG_UPDATE_DELAYED")
+        assert(water.shown, "last bottle used")
+        C_SpellBook.IsSpellInSpellBook, C_Item.GetItemCount = oldSpell, oldCount
         assert(frostArmor and not frostArmor.shown, "unlearned Frost Armor must hide")
         learned["Frost Armor"] = true
         event("SPELLS_CHANGED")
@@ -2060,6 +2083,28 @@ do
         for _, spell in ipairs(selfOnly) do
             assert(spellButtons[spell].shown and spellButtons[spell].unit == "player")
         end
+        local ranges = { party1 = false, party2 = true }
+        C_Spell.IsSpellInRange = function(name, unit)
+            assert(learned[name])
+            return ranges[unit]
+        end
+        local function checkTargets(expected)
+            event("UNIT_AURA", "party2")
+            for _, spell in ipairs(spellSpecs) do
+                local button = spellButtons[spell[1]]
+                assert(button.shown and button.unit == expected, spell[1] .. ": expected " .. expected)
+            end
+        end
+        checkTargets("party2")
+        ranges.party1 = nil
+        checkTargets("party2")
+        ranges.party1, ranges.party2 = false, nil
+        checkTargets("party2")
+        ranges.party2 = false
+        checkTargets("party1")
+        ranges.party1, ranges.party2 = true, true
+        checkTargets("party1")
+        C_Spell.IsSpellInRange = nil
         for i, spell in ipairs(spellSpecs) do
             local button = spellButtons[spell[1]]
             partyBuffs.party1[i] = { spellId = spell[3], name = "group equivalent" }

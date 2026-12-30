@@ -23,6 +23,10 @@ addon.reminders = {
     { key = "thorns", ranked = true, class = "DRUID", name = "Thorns", auraIDs = { 467, 782, 1075, 8914, 9756, 9910 },
         fireShieldDamage = { [2947] = 5, [8316] = 7, [8317] = 9, [11770] = 11, [11771] = 13 } },
     { key = "demonskin", ranked = true, class = "WARLOCK", name = "Demon Skin", auraIDs = { 687, 696 } },
+    -- Each spell creates the item at the same rank, not an aura.
+    { key = "conjurewater", ranked = true, class = "MAGE", name = "Conjure Water",
+        spellIDs = { 5504, 5505, 5506, 6127, 10138, 10139, 10140 },
+        waterIDs = { 5350, 2288, 2136, 3772, 8077, 8078, 8079 } },
     { key = "frostarmor", ranked = true, class = "MAGE", name = "Frost Armor", auraIDs = { 168, 7300, 7301 } },
     { key = "arcaneintellect", ranked = true, partyCast = true, class = "MAGE", name = "Arcane Intellect", alternate = "Arcane Brilliance",
         auraIDs = { 1459, 1460, 1461, 10156, 10157, 23028 }, equivalentRanks = { [23028] = 5 } },

@@ -34,10 +34,11 @@ active buff. An equal or stronger group version still counts.
 **Party buffs** work for **Mark of the Wild** (Druid), **Arcane Intellect**
 (Mage), and **Power Word: Fortitude**, **Divine Spirit**, and **Shadow Protection**
 (Priest). Each spell has one icon and prioritizes your own buff, including rank
-upgrades. When yours is covered, the icon casts on the first online party member
-missing the buff, without changing your target. Any rank or group equivalent
-counts for teammates. Hover to see who will receive it. This works out of
-combat in parties, not raids; Buffed doesn't check spell range.
+upgrades. When yours is covered, the icon casts on an online party member
+missing the buff, without changing your target. Buffed prefers teammates in
+spell range, then those whose range it can't check, then distant teammates.
+Party order breaks ties. Any rank or group equivalent counts for teammates.
+Hover to see who will receive it. This works out of combat in parties, not raids.
 
 **Demon Skin** (Warlock), **Frost Armor**, **Inner Fire**, **Shadowguard**,
 and **Thorns** are self-only reminders. Thorns hides when Fire Shield deals at least as much
@@ -45,6 +46,8 @@ damage as your Thorns; if its tooltip can't be read, Buffed uses Fire Shield's
 base damage. Mages who know Arcane Intellect aren't prompted to use Intellect
 scrolls or Elixir of Wisdom.
 
+- **Conjure Water** (Mage) — click to cast when you have no water from your
+  highest learned rank. One matching bottle in your bags hides the reminder.
 - **Camp Benefits** — appears when the umbrella buff is missing, regardless of
   carried items. Visit a camp to refresh it. Buffed checks the active buff’s
   tooltip for individual benefits and skips conflicting requests, self-buffs
