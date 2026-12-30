@@ -597,11 +597,12 @@ Confirm non-staff application and subtype strings in-game.
 ### Blessing correction spec
 
 Reuse the blessing icon and highest-level eligible Paladin selection. If
-Might or Wisdom is active but the preferred blessing is missing, offer one
-editable correction draft per group independent of the normal request.
+a mana user has Wisdom or Kings, keep it. Keep Might unless the player is
+a Mage, Priest or Warlock. Correct Wisdom for Warriors and Rogues. Offer
+one editable correction per group independent of the normal request.
 Show the replacement in the tooltip and revalidate it on click. Reset both
-limits on seeing the player solo. No auto-send, new aura APIs, caster
-identification, or changes to level/class priorities. Reverified Kings,
+limits on seeing the player solo. No auto-send, spec or caster detection.
+Reverified Kings,
 Wisdom and Might ranks below on Wowhead Forever. Test a level 15 Paladin
 giving a Mage Might after a normal request, then replacing it with Wisdom.
 
@@ -618,10 +619,10 @@ giving a Mage Might after a normal request, then replacing it with Wisdom.
   and https://nether.wowhead.com/forever/tooltip/spell/25898. Kings (level 20)
   and Greater Kings (level 60) both list +10% stats for one hour.
 - Paladin fallback spec: reuse the existing roster scan and single draft limit.
-  Prefer Kings (20+), then Wisdom (14+, except Warriors/Rogues), then Might
-  (4+). Use the best eligible Paladin across the group. Match the icon, tooltip
-  and whisper to the choice. Never request a lower priority blessing when a
-  preferred one is active. No extra icons, settings or automatic sending.
+  Mages and Priests ask for Wisdom (14+), never Might. Others prefer Kings
+  (20+), then Wisdom (14+, except Warriors/Rogues), then Might (4+).
+  Use the highest-level Paladin and match icon, tooltip and whisper to the
+  choice. No extra icons, settings or automatic sending.
   Verified https://nether.wowhead.com/forever/tooltip/spell/{ID}: Might
   19740/19834–19838/25291 and Greater 25782/25916 grant melee attack power;
   Wisdom 19742/19850/19852–19854/25290 and Greater 25894/25918 restore mana

@@ -385,13 +385,27 @@ local function OpenChatForDraft()
     return (ChatFrameUtil and ChatFrameUtil.OpenChat) or ChatFrame_OpenChat
 end
 
--- Kings is checked before the roster scan. Never suggest Might over active Wisdom.
-local function MissingLesserBlessing(active, request, level)
-    if class ~= "WARRIOR" and class ~= "ROGUE" then
-        if HasBuff(active, request.wisdom) or (active.camp and active.camp.mp5) then return end
+-- Kings already suppresses the reminder. Keep other useful blessings too,
+-- even when we'd ask for a different one from scratch.
+local usesMana = class ~= "WARRIOR" and class ~= "ROGUE"
+local prefersWisdom = class == "MAGE" or class == "PRIEST"
+
+local function BlessingNeeded(active, request)
+    local wisdom = HasBuff(active, request.wisdom)
+    local might = HasBuff(active, request.might)
+    if usesMana and wisdom then return false end
+    if might then return prefersWisdom or class == "WARLOCK", "Might" end
+    return true, wisdom and "Wisdom" or nil
+end
+
+local function MissingBlessing(active, buff, level, instead)
+    local request = buff.whisper
+    if not prefersWisdom and level >= request.kingsLevel then return buff end
+    if usesMana then
+        if active.camp and active.camp.mp5 then return end
         if level >= request.wisdom.level then return request.wisdom end
     end
-    if not HasBuff(active, request.might) and not (active.camp and active.camp.ap) then return request.might end
+    if not prefersWisdom and instead ~= "Might" and not (active.camp and active.camp.ap) then return request.might end
 end
 
 local function RefreshWhisperRecipients(active, breathActive, prefix, slots)
@@ -408,13 +422,10 @@ local function RefreshWhisperRecipients(active, breathActive, prefix, slots)
         if request and not availability[request.selfCastKey]
             and (not request.breath or breathActive) and not HasBuff(active, buff)
             and not CampCovers(active, buff.key) then
-            local instead
-            if request.kingsLevel then
-                if HasBuff(active, request.might) then instead = "Might"
-                elseif HasBuff(active, request.wisdom) then instead = "Wisdom" end
-            end
+            local needed, instead = true, nil
+            if request.kingsLevel then needed, instead = BlessingNeeded(active, request) end
             local limit = instead and "blessingCorrection" or buff.key
-            if not openedDrafts[limit] then
+            if needed and not openedDrafts[limit] then
                 levels[request.class] = request.level
                 if request.fallback then levels[request.fallback.class] = request.fallback.level end
                 eligible[#eligible + 1] = { buff = buff, limit = limit, instead = instead }
@@ -430,8 +441,8 @@ local function RefreshWhisperRecipients(active, breathActive, prefix, slots)
         local recipient = request and recipients[request.class]
         if recipient then
             local choice = buff
-            if request.kingsLevel and paladinLevel < request.kingsLevel then
-                choice = MissingLesserBlessing(active, request, paladinLevel)
+            if request.kingsLevel then
+                choice = MissingBlessing(active, buff, paladinLevel, candidate.instead)
             end
             if choice then
                 whisperRecipients[buff.key] = { name = recipient, spell = request.spell or choice.name,

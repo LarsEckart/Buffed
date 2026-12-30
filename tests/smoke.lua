@@ -593,15 +593,11 @@ do
     active, C_TooltipInfo = {}, nil
     event("UNIT_AURA", "player")
     assert(mark.shown and intellect.shown and fortitude.shown and blessing.shown)
-    for _, case in ipairs({
-        { 14, "Wisdom", "spell_holy_sealofwisdom", 19742, 25918 },
-        { 13, "Might", "spell_holy_fistofjustice", 19834, 25782 },
-        { 4, "Might", "spell_holy_fistofjustice", 19740, 25916 },
-    }) do
-        roster.party4[4] = case[1]
+    for _, paladinLevel in ipairs({ 14, 20 }) do
+        roster.party4[4] = paladinLevel
         event("GROUP_ROSTER_UPDATE")
-        assert(draftButton(case[3]) == blessing and blessing.shown)
-        for _, id in ipairs({ case[4], case[5] }) do
+        assert(draftButton("spell_holy_sealofwisdom") == blessing and blessing.shown)
+        for _, id in ipairs({ 19742, 25918 }) do
             active = { { name = "Blessing", spellId = id } }
             event("UNIT_AURA", "player")
             assert(not blessing.shown)
@@ -609,7 +605,7 @@ do
         active = {}
         event("UNIT_AURA", "player")
         blessing.OnClick(blessing)
-        assert(draft == "/w Paladin Please buff me with Blessing of " .. case[2] and not blessing.shown)
+        assert(draft == "/w Paladin Please buff me with Blessing of Wisdom" and not blessing.shown)
         roster.party4[4] = 20
         event("GROUP_ROSTER_UPDATE")
         assert(not blessing.shown, "all blessings share one draft per group")
@@ -617,7 +613,7 @@ do
         event("GROUP_ROSTER_UPDATE")
         count = 5
     end
-    roster.party4[4] = 3
+    roster.party4[4] = 13
     event("GROUP_ROSTER_UPDATE")
     assert(not blessing.shown)
     roster.party4[4] = 14
@@ -625,15 +621,14 @@ do
     local druidMember = roster.party1
     roster.party1 = { "Higher", "", "PALADIN", 20 }
     blessing.OnClick(blessing)
-    assert(drafts == 5 and draftButton("spell_magic_magearmor") == blessing,
+    assert(drafts == 4 and draftButton("spell_holy_sealofwisdom") == blessing,
         "changing blessing or recipient must not open a stale draft")
     roster.party1, roster.party4 = roster.party4, roster.party1
     event("GROUP_ROSTER_UPDATE")
-    assert(draftButton("spell_magic_magearmor") == blessing, "prefer Kings even when lower Paladin comes first")
+    assert(blessing.draftName == "Higher", "prefer the highest-level Paladin")
     roster.party1, roster.party4 = druidMember, { "Paladin", "", "PALADIN", 20 }
     event("GROUP_ROSTER_UPDATE")
-    local kings = assert(draftButton("spell_magic_magearmor"))
-    assert(kings.shown and drafts == 5, "refresh must not open a draft")
+    assert(blessing.shown and drafts == 4, "refresh must not open a draft")
 
     active = {
         { name = "Gift of the Wild", spellId = 21849 },
@@ -642,26 +637,26 @@ do
         { name = "Greater Blessing of Kings", spellId = 25898 },
     }
     event("UNIT_AURA", "player")
-    assert(not mark.shown and not intellect.shown and not fortitude.shown and not kings.shown)
+    assert(not mark.shown and not intellect.shown and not fortitude.shown and not blessing.shown)
     active = {}
     event("UNIT_AURA", "player")
     for _, request in ipairs({
         { mark, "/w Druid Please buff me with Mark of the Wild" },
         { intellect, "/w Mage Please buff me with Arcane Intellect" },
         { fortitude, "/w Priest Please buff me with Power Word: Fortitude" },
-        { kings, "/w Paladin Please buff me with Blessing of Kings" },
+        { blessing, "/w Paladin Please buff me with Blessing of Wisdom" },
     }) do
         assert(request[1].shown)
         request[1].OnClick(request[1])
         assert(draft == request[2] and not request[1].shown)
     end
     event("GROUP_ROSTER_UPDATE")
-    assert(drafts == 9 and not mark.shown and not intellect.shown and not fortitude.shown and not kings.shown)
+    assert(drafts == 8 and not mark.shown and not intellect.shown and not fortitude.shown and not blessing.shown)
     count = 0
     event("GROUP_ROSTER_UPDATE")
     count = 5
     event("GROUP_ROSTER_UPDATE")
-    assert(mark.shown and intellect.shown and fortitude.shown and kings.shown,
+    assert(mark.shown and intellect.shown and fortitude.shown and blessing.shown,
         "being solo resets the class requests for the next group")
     count = 0
     event("GROUP_ROSTER_UPDATE")
@@ -1624,23 +1619,42 @@ for _, classToken in ipairs({ "PRIEST", "DRUID", "WARRIOR", "MAGE", "ROGUE",
     function UnitClass() return classToken, classToken end
     loadAddon()
     event("PLAYER_ENTERING_WORLD")
-    if classToken == "WARRIOR" or classToken == "ROGUE" or classToken == "WARLOCK" or classToken == "MAGE" then
+    do
         local getClass, getLevel = UnitClass, UnitLevel
         function UnitClass(unit)
             if unit == "party1" then return "Paladin", "PALADIN" end
             return getClass()
         end
-        function UnitLevel(unit) return unit == "party1" and (classToken == "MAGE" and 15 or 19) or getLevel() end
+        local paladinLevel = 24
+        function UnitLevel(unit) return unit == "party1" and paladinLevel or getLevel() end
         function GetNumGroupMembers() return 2 end
         function IsInRaid() return false end
         function UnitFullName() return "Helper", "" end
         local message
         ChatFrameUtil = { OpenChat = function(text) message = text end }
-        event("GROUP_ROSTER_UPDATE")
-        for _, frame in ipairs(frames) do
-            if frame.OnClick and frame.shown and frame.draftName == "Helper" then frame.OnClick(frame) end
+        local caster = classToken == "MAGE" or classToken == "PRIEST"
+        local melee = classToken == "WARRIOR" or classToken == "ROGUE"
+        local function reminder(id)
+            active = id and { { name = "Blessing", spellId = id } } or {}
+            event("GROUP_ROSTER_UPDATE")
+            for _, frame in ipairs(frames) do
+                if frame.OnClick and frame.shown and frame.draftName == "Helper" then return frame end
+            end
         end
-        local expected = (classToken == "WARLOCK" or classToken == "MAGE") and "Wisdom" or "Might"
+        assert(not reminder(25898), classToken)
+        assert((reminder(19742) ~= nil) == melee, classToken)
+        assert((reminder(25918) ~= nil) == melee, classToken)
+        assert((reminder(19740) ~= nil) == (caster or classToken == "WARLOCK"), classToken)
+        local button = assert(reminder(), classToken)
+        local expected = caster and "Wisdom" or "Kings"
+        assert(button.draftSpell == "Blessing of " .. expected, classToken)
+        paladinLevel = 4
+        assert((reminder() == nil) == caster, classToken)
+        assert(not reminder(25782))
+        paladinLevel = 15
+        button = assert(reminder())
+        expected = melee and "Might" or "Wisdom"
+        button.OnClick(button)
         assert(message == "/w Helper Please buff me with Blessing of " .. expected, classToken)
         if classToken == "MAGE" then
             message = nil

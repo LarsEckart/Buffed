@@ -89,13 +89,12 @@ scrolls or Elixir of Wisdom.
   Click a request icon to draft “Please buff me with …” and
   press Enter to send. Each request can be drafted once until you leave the
   group. Equivalent group buffs count. Hidden in the gamepad UI.
-  Buffed uses the highest-level Paladin in your group to suggest **Kings**
-  (20+), **Wisdom** (14–19), or **Might** (4–13). Warriors and Rogues
-  request Might instead of Wisdom. These are level estimates, not a check
-  of the Paladin's learned spells. If you have Might or Wisdom but need a
-  different blessing, the same icon offers one correction per group, even
-  after a normal request. It addresses the highest-level Paladin, who may
-  not be the original caster.
+  Buffed estimates what the highest-level Paladin can cast. Mages and
+  Priests ask for **Wisdom** (14+). Other classes ask for **Kings** (20+),
+  then **Wisdom** (14+), then **Might** (4+). Warriors and Rogues skip Wisdom.
+  Buffed keeps Kings for everyone and Wisdom for any mana user. It offers
+  one correction per group for Might on a Mage, Priest or Warlock, or
+  Wisdom on a Warrior or Rogue. The recipient may not be the original caster.
 - **Fishing lure** — informational icon when a Fishing Pole or Strong Fishing
   Pole is equipped without a temporary enchant. Shows a carried lure's icon, or the fishing-pole
   icon if you have no supported lures.
